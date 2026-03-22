@@ -3,3 +3,5 @@ requests>=2.31
 python-dotenv>=1.0
 beautifulsoup4>=4.12
 playwright>=1.40
+gunicorn>=21.0
+whitenoise>=6.6
