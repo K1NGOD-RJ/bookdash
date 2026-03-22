@@ -1,0 +1,103 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- KPI Cards -->
+<section class="kpi-cards">
+  <div class="card">
+    <div class="card-header">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Total de Livros</span>
+    </div>
+    <div class="card-value">{{ kpis.total_books }} <span class="card-unit">obras</span></div>
+    <div class="card-line line-blue"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Páginas Lidas</span>
+    </div>
+    <div class="card-value">{{ kpis.total_pages|floatformat:"0" }} <span class="card-unit">pgs</span></div>
+    <div class="card-line line-purple"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Média de Notas</span>
+    </div>
+    <div class="card-value">{{ kpis.avg_rating }} <span class="card-unit">/ 5.0</span></div>
+    <div class="card-line line-yellow"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>Países Visitados</span>
+    </div>
+    <div class="card-value">{{ kpis.countries_count }} <span class="card-unit">nações</span></div>
+    <div class="card-line line-green"></div>
+  </div>
+</section>
+
+<!-- Map + Side Panel -->
+<section class="map-section">
+  <div class="chart-container map-container">
+    <h3>Mapa Literário Global</h3>
+    <div class="map-wrapper">
+      <div id="leaflet-map"></div>
+    </div>
+  </div>
+
+  <div class="chart-container map-side-panel">
+    <h3>Leituras em Destaque</h3>
+    <div id="country-panel">
+      <div class="panel-empty">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <p>Clique em um país vermelho no mapa para fixar os livros lidos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Timeline -->
+<section class="chart-container" style="margin-bottom:24px">
+  <div class="chart-header-flex">
+    <h3>Linha do Tempo</h3>
+    <div class="toggle-group">
+      <button id="btn-annual" class="active" onclick="setTimeView('ano')">Anual</button>
+      <button id="btn-monthly" onclick="setTimeView('mes')">Mensal</button>
+    </div>
+  </div>
+  <canvas id="timeline-chart" height="100"></canvas>
+</section>
+
+<!-- Bottom grid: countries bar + format pie + language pie -->
+<section class="bottom-metrics-grid">
+  <div class="chart-container">
+    <h3>Top Países</h3>
+    <canvas id="countries-chart" height="160"></canvas>
+  </div>
+  <div class="chart-container flex-col-center">
+    <h3>Divisão por Formato</h3>
+    <canvas id="format-chart" height="160"></canvas>
+  </div>
+  <div class="chart-container flex-col-center">
+    <h3>Divisão por Idioma</h3>
+    <canvas id="language-chart" height="160"></canvas>
+  </div>
+</section>
+
+<!-- Embedded data for JavaScript -->
+{{ country_data|json_script:"country-data" }}
+{{ timeline_annual|json_script:"timeline-annual" }}
+{{ timeline_monthly|json_script:"timeline-monthly" }}
+{{ format_data|json_script:"format-data" }}
+{{ language_data|json_script:"language-data" }}
+{{ books_by_country|json_script:"books-by-country" }}
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'dashboard/js/map.js' %}"></script>
+<script src="{% static 'dashboard/js/charts.js' %}"></script>
+{% endblock %}

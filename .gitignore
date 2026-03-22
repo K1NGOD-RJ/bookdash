@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+
+# Cache & temp files
+.tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Django
+*.sqlite3
+staticfiles/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

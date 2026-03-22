@@ -1,0 +1,138 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="wishlist-tab-wrapper">
+
+  <!-- Wishlist tab bar -->
+  {% if wishlists %}
+  <div class="wishlist-tabs">
+    {% for wl in wishlists %}
+    <div class="wishlist-tab-group">
+      <a href="{% url 'wishlist_detail' wl.id %}"
+         class="wishlist-tab {% if active_wishlist and wl.id == active_wishlist.id %}active{% endif %}">
+        {{ wl.name }}
+        {% if wl.below_target_count %}
+        <span class="tab-below-badge">{{ wl.below_target_count }}</span>
+        {% endif %}
+      </a>
+      <button class="btn-tab-edit"
+              data-id="{{ wl.id }}"
+              data-name="{{ wl.name }}"
+              data-url="{{ wl.url }}"
+              title="Editar lista">&#9998;</button>
+    </div>
+    {% endfor %}
+    <button class="wishlist-tab wishlist-tab--add" id="btn-add-wishlist" type="button">+ Nova lista</button>
+  </div>
+  {% endif %}
+
+  {% if wishlist_error %}
+  <div class="wishlist-error-card">
+    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <h3>Não foi possível carregar a lista de desejos</h3>
+    <p class="wishlist-error-detail">{{ wishlist_error }}</p>
+    <p class="wishlist-error-hint">A Amazon pode estar bloqueando requisições temporariamente. Aguarde alguns minutos antes de tentar novamente.</p>
+    {% if active_wishlist %}
+    <a href="{% url 'wishlist_detail' active_wishlist.id %}?refresh=1" class="btn-retry">Tentar Novamente</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if not wishlist_error or wishlist_items %}
+  <!-- Controls -->
+  <div class="wishlist-controls">
+    <div class="wishlist-summary">
+      <span class="wishlist-count-badge">{{ wishlist_count }} livro{{ wishlist_count|pluralize:"s" }}</span>
+      <span class="wishlist-subtitle">na lista de desejos</span>
+    </div>
+    <div class="control-group">
+      <label for="search-wishlist">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Buscar:
+      </label>
+      <input type="text" id="search-wishlist" class="wishlist-search" placeholder="Filtrar por título..." autocomplete="off">
+    </div>
+    <div class="control-group">
+      <label for="sort-wishlist">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+        Ordenar por:
+      </label>
+      <select id="sort-wishlist" class="sort-select">
+        <option value="default">Ordem da Lista</option>
+        <option value="price_asc">Menor Preço</option>
+        <option value="price_desc">Maior Preço</option>
+        <option value="alpha">Alfabético (A–Z)</option>
+      </select>
+    </div>
+    {% if active_wishlist %}
+    <a href="{% url 'wishlist_detail' active_wishlist.id %}?refresh=1" class="btn-refresh" title="Atualizar dados da Amazon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Atualizar
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Wishlist Grid -->
+  <section id="wishlist-grid" class="wishlist-grid">
+    <!-- Populated by wishlist.js -->
+  </section>
+  {% endif %}
+
+</div>
+
+{{ wishlist_items|json_script:"wishlist-data" }}
+
+<!-- Add wishlist modal -->
+<div id="modal-add-wishlist" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <h3>Adicionar lista de desejos</h3>
+    <form method="post" action="{% url 'add_wishlist' %}">
+      {% csrf_token %}
+      <div class="modal-field">
+        <label for="new-wishlist-name">Nome da lista</label>
+        <input type="text" id="new-wishlist-name" name="name" placeholder="ex: Ficção Científica" required autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label for="new-wishlist-url">URL da lista Amazon</label>
+        <input type="url" id="new-wishlist-url" name="url" placeholder="https://www.amazon.com.br/hz/wishlist/ls/..." required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-add" class="btn-modal-cancel">Cancelar</button>
+        <button type="submit" class="btn-modal-confirm">Adicionar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit wishlist modal -->
+<div id="modal-edit-wishlist" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <h3>Editar lista de desejos</h3>
+    <form id="form-edit-wishlist" method="post" action="">
+      {% csrf_token %}
+      <div class="modal-field">
+        <label for="edit-wishlist-name">Nome da lista</label>
+        <input type="text" id="edit-wishlist-name" name="name" required autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label for="edit-wishlist-url">URL da lista Amazon</label>
+        <input type="url" id="edit-wishlist-url" name="url" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-delete-wishlist" class="btn-modal-delete">Excluir lista</button>
+        <button type="button" id="btn-cancel-edit" class="btn-modal-cancel">Cancelar</button>
+        <button type="submit" class="btn-modal-confirm">Salvar</button>
+      </div>
+    </form>
+    <form id="form-delete-wishlist" method="post" action="" style="display:none">
+      {% csrf_token %}
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'dashboard/js/wishlist.js' %}"></script>
+{% endblock %}

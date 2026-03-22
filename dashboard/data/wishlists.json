@@ -1,0 +1,52 @@
+[
+  {
+    "id": "principal",
+    "name": "Clássico Asiáticos",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/2VIZQIAUK6X9Q?ref_=wl_share"
+  },
+  {
+    "id": "classicos-europa-e-usa",
+    "name": "Clássicos Europa e USA",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/38OZB5RAZN9RD?ref_=wl_share"
+  },
+  {
+    "id": "big-books",
+    "name": "Big Books",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/2NFITKRIMY5X6?ref_=wl_share"
+  },
+  {
+    "id": "classicos-br",
+    "name": "Clássicos Br",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/X77601O0B0Z3?ref_=wl_share"
+  },
+  {
+    "id": "classicos-latam",
+    "name": "Clássicos Latam",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/11G449IEZDWQ9?ref_=wl_share"
+  },
+  {
+    "id": "contemporaneos-asiaticos",
+    "name": "Contemporâneos Asiáticos",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/1CHCFTCJ8ZLM?ref_=wl_share"
+  },
+  {
+    "id": "contemporaneos-br",
+    "name": "Contemporâneos Br",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/1ZD4KUGGUE0JH?ref_=wl_share"
+  },
+  {
+    "id": "contemporaneos-europa-e-usa",
+    "name": "Contemporâneos Europa e USA",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/OJEWLKTDLSQ3?ref_=wl_share"
+  },
+  {
+    "id": "contemporaneos-latam",
+    "name": "Contemporâneos Latam",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/3JE7PHUZLD1XU?ref_=wl_share"
+  },
+  {
+    "id": "livros-africanos",
+    "name": "Livros Africanos",
+    "url": "https://www.amazon.com.br/hz/wishlist/ls/2RUZMIPVPM81L?ref_=wl_share"
+  }
+]
