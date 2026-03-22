@@ -39,7 +39,7 @@
         <p class="subtitle">{% if active_tab == 'geral' %}Visão Geral - Estatísticas da sua biblioteca{% elif active_tab == 'autores' %}Autores - Produtividade e Avaliações{% else %}Livros na fila da Amazon Brasil{% endif %}</p>
       </div>
       <div class="header-right">
-        <span class="user-profile">{{ request.user.username|slice:":2"|upper }}</span>
+        <span class="user-profile" title="{{ request.user.email }}">{{ request.user.email|slice:":2"|upper }}</span>
         <form method="post" action="{% url 'logout' %}" style="display:inline">
           {% csrf_token %}
           <button type="submit" class="btn-logout" title="Sair">

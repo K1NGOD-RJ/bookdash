@@ -69,15 +69,13 @@ def login_view(request):
         return redirect('overview')
     error = None
     if request.method == 'POST':
-        user = authenticate(
-            request,
-            username=request.POST.get('username'),
-            password=request.POST.get('password'),
-        )
+        email = request.POST.get('email', '').strip().lower()
+        password = request.POST.get('password', '')
+        user = authenticate(request, email=email, password=password)
         if user:
             login(request, user)
             return redirect(request.GET.get('next') or 'overview')
-        error = 'Usuário ou senha inválidos.'
+        error = 'E-mail ou senha inválidos.'
     return render(request, 'dashboard/login.html', {'error': error})
 
 
@@ -91,14 +89,14 @@ def register_view(request):
         return redirect('overview')
     error = None
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
-        if not username or not password:
+        if not email or not password:
             error = 'Preencha todos os campos.'
-        elif User.objects.filter(username=username).exists():
-            error = 'Este nome de usuário já está em uso.'
+        elif User.objects.filter(email=email).exists():
+            error = 'Este e-mail já está em uso.'
         else:
-            user = User.objects.create_user(username=username, password=password)
+            user = User.objects.create_user(username=email, email=email, password=password)
             login(request, user)
             return redirect('overview')
     return render(request, 'dashboard/register.html', {'error': error})
