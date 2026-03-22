@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookDash — Login</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">B</span>
+      <span class="auth-brand">BookDash</span>
+    </div>
+    <h2>Entrar na sua conta</h2>
+    {% if error %}
+    <div class="auth-error">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
+      {% csrf_token %}
+      <div class="auth-field">
+        <label for="username">Usuário</label>
+        <input type="text" id="username" name="username" placeholder="Seu nome de usuário" autocomplete="username" required autofocus>
+      </div>
+      <div class="auth-field">
+        <label for="password">Senha</label>
+        <input type="password" id="password" name="password" placeholder="Sua senha" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn-auth">Entrar</button>
+    </form>
+    <p class="auth-link">Não tem conta? <a href="{% url 'register' %}">Criar conta</a></p>
+  </div>
+</div>
+</body>
+</html>

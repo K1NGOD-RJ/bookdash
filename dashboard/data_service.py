@@ -26,9 +26,31 @@ def get_wishlist_data(wishlist_id: str, url: str) -> dict:
     return fetch_and_cache_wishlist(wishlist_id=wishlist_id, url=url, ttl=WISHLIST_CACHE_TTL)
 
 
-def get_dashboard_data() -> dict:
-    books = fetch_and_cache_books(ttl=CACHE_TTL)
-    authors_meta = fetch_and_cache_authors(ttl=CACHE_TTL)
+def get_dashboard_data(user=None) -> dict:
+    if user is not None and user.is_authenticated:
+        from dashboard.models import Book, Author
+        books = [
+            {
+                'TITULO': b.title,
+                'AUTOR': b.author_name,
+                'PAIS': b.country,
+                'DATA_TERMINO': b.completion_date.strftime('%d/%m/%Y') if b.completion_date else '',
+                'NOTA': b.rating,
+                'NUM_PAG': b.pages,
+                'FORMATO': b.format,
+                'IDIOMA': b.language,
+                'TIPO': b.book_type,
+                'URL_CAPA': b.cover_url,
+            }
+            for b in Book.objects.filter(user=user)
+        ]
+        authors_meta = [
+            {'Nome': a.name, 'Pais': a.country, 'Url_foto': a.photo_url}
+            for a in Author.objects.filter(user=user)
+        ]
+    else:
+        books = fetch_and_cache_books(ttl=CACHE_TTL)
+        authors_meta = fetch_and_cache_authors(ttl=CACHE_TTL)
 
     return {
         'kpis': process_data.compute_kpis(books),

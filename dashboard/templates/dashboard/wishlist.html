@@ -5,7 +5,6 @@
 <div class="wishlist-tab-wrapper">
 
   <!-- Wishlist tab bar -->
-  {% if wishlists %}
   <div class="wishlist-tabs">
     {% for wl in wishlists %}
     <div class="wishlist-tab-group">
@@ -24,6 +23,11 @@
     </div>
     {% endfor %}
     <button class="wishlist-tab wishlist-tab--add" id="btn-add-wishlist" type="button">+ Nova lista</button>
+  </div>
+
+  {% if not wishlists %}
+  <div class="panel-empty" style="min-height:300px">
+    <p>Nenhuma lista de desejos ainda. Clique em <strong>+ Nova lista</strong> para começar.</p>
   </div>
   {% endif %}
 

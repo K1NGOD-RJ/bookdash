@@ -1,0 +1,173 @@
+(function () {
+  'use strict';
+
+  var modal        = document.getElementById('modal-add-book');
+  var btnOpen      = document.getElementById('btn-add-book');
+  var btnCancel    = document.getElementById('btn-cancel-add-book');
+  var btnBack      = document.getElementById('btn-back-search');
+  var btnManual    = document.getElementById('btn-manual-register');
+  var btnBackManual = document.getElementById('btn-back-from-manual');
+  var searchInput  = document.getElementById('book-search-input');
+  var resultsEl    = document.getElementById('book-search-results');
+  var searchState  = document.getElementById('book-search-state');
+  var confirmState = document.getElementById('book-confirm-state');
+  var manualState  = document.getElementById('book-manual-state');
+
+  var searchTimer = null;
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showOnly(el) {
+    [searchState, confirmState, manualState].forEach(function (s) {
+      if (s) s.style.display = (s === el) ? '' : 'none';
+    });
+  }
+
+  function openModal() {
+    modal.style.display = 'flex';
+    showOnly(searchState);
+    searchInput.value = '';
+    resultsEl.innerHTML = '<p class="book-search-hint">Digite o título ou ISBN para buscar...</p>';
+    resultsEl._items = null;
+    searchInput.focus();
+  }
+
+  function closeModal() {
+    modal.style.display = 'none';
+  }
+
+  function showConfirm(item) {
+    showOnly(confirmState);
+    document.getElementById('hidden-title').value    = item.title;
+    document.getElementById('hidden-author').value   = item.authors[0] || '';
+    document.getElementById('hidden-cover').value    = item.cover || '';
+    document.getElementById('hidden-isbn').value     = item.isbn || '';
+    document.getElementById('hidden-language').value = item.language || 'Português';
+
+    document.getElementById('confirm-title').textContent  = item.title;
+    document.getElementById('confirm-author').textContent = (item.authors || []).join(', ');
+
+    var coverImg = document.getElementById('confirm-cover');
+    if (item.cover) {
+      coverImg.src = item.cover;
+      coverImg.style.display = '';
+    } else {
+      coverImg.style.display = 'none';
+    }
+
+    document.getElementById('field-pages').value    = item.pages || '';
+    document.getElementById('display-language').value = item.language || 'Português';
+  }
+
+  function doSearch(q) {
+    if (!q || q.length < 2) {
+      resultsEl.innerHTML = '<p class="book-search-hint">Digite o título ou ISBN para buscar...</p>';
+      return;
+    }
+    resultsEl.innerHTML = '<p class="book-search-hint">Buscando...</p>';
+    fetch('/livros/buscar/?q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) {
+          resultsEl.innerHTML = '<p class="book-search-hint" style="color:#ef4444">' + escapeHtml(data.error) + '</p>';
+          return;
+        }
+        if (!data.items || data.items.length === 0) {
+          resultsEl.innerHTML = '<p class="book-search-hint">Nenhum resultado encontrado.</p>';
+          return;
+        }
+        resultsEl.innerHTML = data.items.map(function (item, i) {
+          return '<div class="book-result-item" data-index="' + i + '">'
+            + (item.cover
+              ? '<img src="' + escapeHtml(item.cover) + '" alt="" class="book-result-cover" onerror="this.style.display=\'none\'">'
+              : '<div class="book-result-cover-placeholder"></div>')
+            + '<div class="book-result-info">'
+            + '<p class="book-result-title">' + escapeHtml(item.title) + '</p>'
+            + '<p class="book-result-meta">' + escapeHtml((item.authors || []).join(', ')) + (item.publisher ? ' · ' + escapeHtml(item.publisher) : '') + '</p>'
+            + '</div>'
+            + '<button class="btn-select-book" type="button">Selecionar</button>'
+            + '</div>';
+        }).join('');
+        resultsEl._items = data.items;
+      })
+      .catch(function () {
+        resultsEl.innerHTML = '<p class="book-search-hint" style="color:#ef4444">Erro na busca. Tente novamente.</p>';
+      });
+  }
+
+  // ── Add book modal event wiring ────────────────────────────────────────────
+  if (btnOpen)       btnOpen.addEventListener('click', openModal);
+  if (btnCancel)     btnCancel.addEventListener('click', closeModal);
+  if (btnBack)       btnBack.addEventListener('click', function () { showOnly(searchState); });
+  if (btnManual)     btnManual.addEventListener('click', function () { showOnly(manualState); });
+  if (btnBackManual) btnBackManual.addEventListener('click', function () { showOnly(searchState); });
+
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      var q = this.value.trim();
+      searchTimer = setTimeout(function () { doSearch(q); }, 400);
+    });
+  }
+
+  if (resultsEl) {
+    resultsEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('.btn-select-book');
+      if (!btn) return;
+      var row = btn.closest('.book-result-item');
+      if (!row || !resultsEl._items) return;
+      showConfirm(resultsEl._items[parseInt(row.dataset.index, 10)]);
+    });
+  }
+
+  // ── Inline cover edit ──────────────────────────────────────────────────────
+  var tableWrap = document.querySelector('.my-books-table-wrap');
+  if (tableWrap) {
+    tableWrap.addEventListener('click', function (e) {
+      var btn = e.target.closest('.btn-edit-cover');
+      if (!btn) return;
+
+      var cell = btn.closest('.cover-cell-wrap');
+      var action   = btn.dataset.action;
+      var currentCover = btn.dataset.cover || '';
+
+      // Build inline form (replace cell content)
+      var formHtml = '<form class="cover-edit-inline" method="post" action="' + escapeHtml(action) + '">'
+        + getCsrf()
+        + '<input type="url" name="cover_url" class="cover-url-input" value="' + escapeHtml(currentCover) + '" placeholder="https://..." autofocus>'
+        + '<button type="submit" class="btn-cover-save" title="Salvar">&#10003;</button>'
+        + '<button type="button" class="btn-cover-cancel" title="Cancelar">&#10005;</button>'
+        + '</form>';
+
+      var original = cell.innerHTML;
+      cell.innerHTML = formHtml;
+
+      // Focus the input
+      cell.querySelector('.cover-url-input').focus();
+
+      // Cancel restores original
+      cell.querySelector('.btn-cover-cancel').addEventListener('click', function () {
+        cell.innerHTML = original;
+      });
+    });
+  }
+
+  function getCsrf() {
+    var el = document.querySelector('[name=csrfmiddlewaretoken]');
+    return el ? '<input type="hidden" name="csrfmiddlewaretoken" value="' + escapeHtml(el.value) + '">' : '';
+  }
+
+})();

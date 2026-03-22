@@ -37,6 +37,7 @@
       + '<h3 class="author-name">' + escapeHtml(author.name) + '</h3>'
       + (author.country ? '<span class="author-country">' + escapeHtml(author.country) + '</span>' : '')
       + '</div>'
+      + '<button class="btn-edit-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" data-photo="' + escapeHtml(author.photo || '') + '" title="Editar autor">&#9998;</button>'
       + '</div>'
       + '<div class="author-stats">'
       + '<div class="stat-row"><span>Obras Lidas</span><span class="stat-highlight">' + author.books + '</span></div>'
@@ -138,6 +139,30 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') window.closeModal();
   });
+
+  // Edit author modal
+  var editAuthorModal = document.getElementById('modal-edit-author');
+  var btnCancelEditAuthor = document.getElementById('btn-cancel-edit-author');
+
+  document.getElementById('authors-grid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.btn-edit-author');
+    if (!btn) return;
+    e.stopPropagation(); // don't open the detail modal
+    document.getElementById('edit-author-name').value = btn.dataset.name;
+    document.getElementById('edit-author-photo').value = btn.dataset.photo || '';
+    var sel = document.getElementById('edit-author-country');
+    sel.value = btn.dataset.country || '';
+    editAuthorModal.style.display = 'flex';
+  });
+
+  if (btnCancelEditAuthor) {
+    btnCancelEditAuthor.addEventListener('click', function () { editAuthorModal.style.display = 'none'; });
+  }
+  if (editAuthorModal) {
+    editAuthorModal.addEventListener('click', function (e) {
+      if (e.target === editAuthorModal) editAuthorModal.style.display = 'none';
+    });
+  }
 
   // Wire up controls
   document.getElementById('filter-type').addEventListener('change', function () {

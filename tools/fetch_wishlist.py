@@ -180,7 +180,8 @@ def _parse_items(soup) -> list:
         if img_tag:
             candidate = img_tag.get('data-src') or img_tag.get('src') or ''
             if candidate and 'transparent-pixel' not in candidate and not candidate.endswith('.gif'):
-                image_url = candidate
+                # Upgrade Amazon thumbnail size codes (e.g. _SS135_, _SX300_) to _SL500_
+                image_url = re.sub(r'\._[A-Z]{2}\d+_(?:\.[A-Z]{2}\d+_)*', '._SL500_', candidate)
 
         results.append({
             'title': title,

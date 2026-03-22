@@ -1,41 +1,41 @@
 import json
-import os
 import re
 import unicodedata
+import urllib.parse
+import urllib.request
+from datetime import datetime
 from pathlib import Path
 
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .data_service import get_dashboard_data, get_wishlist_data
+from .models import Author, Book, Wishlist, WishlistTarget
 from tools.fetch_wishlist import fetch_and_cache_wishlist
+from tools.country_map import COUNTRY_NAME_TO_ISO
+
+_LANG_MAP = {
+    'pt': 'Português', 'en': 'Inglês', 'es': 'Espanhol', 'fr': 'Francês',
+    'de': 'Alemão', 'it': 'Italiano', 'ja': 'Japonês', 'zh': 'Chinês',
+    'ru': 'Russo', 'ar': 'Árabe', 'ko': 'Coreano',
+}
+
+# Deduplicated country list (one name per ISO code, alphabetical)
+def _country_list():
+    seen = set()
+    names = []
+    for name, iso in COUNTRY_NAME_TO_ISO.items():
+        if iso not in seen:
+            seen.add(iso)
+            names.append(name)
+    return sorted(names)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-TARGETS_FILE = os.path.join(os.path.dirname(__file__), 'data', 'wishlist_targets.json')
-WISHLISTS_FILE = os.path.join(os.path.dirname(__file__), 'data', 'wishlists.json')
-
-
-def _load_targets():
-    try:
-        with open(TARGETS_FILE, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-
-
-def _load_wishlists():
-    try:
-        with open(WISHLISTS_FILE, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return []
-
-
-def _save_wishlists(wishlists):
-    with open(WISHLISTS_FILE, 'w', encoding='utf-8') as f:
-        json.dump(wishlists, f, ensure_ascii=False, indent=2)
 
 
 def _slugify(text):
@@ -44,13 +44,14 @@ def _slugify(text):
     return re.sub(r'[-\s]+', '-', text).strip('-')
 
 
-def _count_below_target(wishlist_id: str, targets: dict) -> int:
-    cache_file = BASE_DIR / '.tmp' / f'wishlist_cache_{wishlist_id}.json'
+def _count_below_target(wishlist_pk: int, user) -> int:
+    cache_file = BASE_DIR / '.tmp' / f'wishlist_cache_{wishlist_pk}.json'
     if not cache_file.exists():
         return 0
     try:
         with open(cache_file, 'r', encoding='utf-8') as f:
             data = json.load(f)
+        targets = {t.asin: t.target_price for t in WishlistTarget.objects.filter(user=user)}
         return sum(
             1 for item in data.get('items', [])
             if item.get('price_value') and item.get('asin')
@@ -61,8 +62,54 @@ def _count_below_target(wishlist_id: str, targets: dict) -> int:
         return 0
 
 
+# ── Auth views ────────────────────────────────────────────────────────────────
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('overview')
+    error = None
+    if request.method == 'POST':
+        user = authenticate(
+            request,
+            username=request.POST.get('username'),
+            password=request.POST.get('password'),
+        )
+        if user:
+            login(request, user)
+            return redirect(request.GET.get('next') or 'overview')
+        error = 'Usuário ou senha inválidos.'
+    return render(request, 'dashboard/login.html', {'error': error})
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('login')
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect('overview')
+    error = None
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        if not username or not password:
+            error = 'Preencha todos os campos.'
+        elif User.objects.filter(username=username).exists():
+            error = 'Este nome de usuário já está em uso.'
+        else:
+            user = User.objects.create_user(username=username, password=password)
+            login(request, user)
+            return redirect('overview')
+    return render(request, 'dashboard/register.html', {'error': error})
+
+
+# ── Dashboard views ───────────────────────────────────────────────────────────
+
+@login_required
 def overview(request):
-    data = get_dashboard_data()
+    data = get_dashboard_data(request.user)
+    user_books = Book.objects.filter(user=request.user).select_related()
     context = {
         'kpis': data['kpis'],
         'country_data': data['country_data'],
@@ -71,25 +118,132 @@ def overview(request):
         'format_data': data['format_data'],
         'language_data': data['language_data'],
         'books_by_country': data['books_by_country'],
+        'user_books': user_books,
+        'country_list': _country_list(),
         'active_tab': 'geral',
     }
     return render(request, 'dashboard/overview.html', context)
 
 
+@login_required
 def authors(request):
-    data = get_dashboard_data()
+    data = get_dashboard_data(request.user)
+    user_authors = Author.objects.filter(user=request.user)
     context = {
         'kpis': data['kpis'],
         'authors_data': data['authors_data'],
         'book_types': data['book_types'],
         'books_by_author': data['books_by_author'],
+        'user_authors': user_authors,
+        'country_list': _country_list(),
         'active_tab': 'autores',
     }
     return render(request, 'dashboard/authors.html', context)
 
 
+@login_required
+def book_search(request):
+    q = request.GET.get('q', '').strip()
+    if not q:
+        return JsonResponse({'items': []})
+    clean = re.sub(r'[-\s]', '', q)
+    query = f'isbn:{clean}' if re.match(r'^\d{10,13}$', clean) else q
+    url = ('https://www.googleapis.com/books/v1/volumes?'
+           + urllib.parse.urlencode({
+               'q': query,
+               'maxResults': 8,
+               'fields': 'items(volumeInfo(title,authors,publisher,pageCount,language,imageLinks,industryIdentifiers))',
+           }))
+    try:
+        with urllib.request.urlopen(url, timeout=6) as resp:
+            data = json.loads(resp.read())
+    except Exception:
+        return JsonResponse({'items': [], 'error': 'Falha na busca. Tente novamente.'})
+    items = []
+    for item in data.get('items', []):
+        vi = item.get('volumeInfo', {})
+        isbn = next(
+            (x['identifier'] for x in vi.get('industryIdentifiers', [])
+             if x['type'] in ('ISBN_13', 'ISBN_10')),
+            '',
+        )
+        items.append({
+            'title': vi.get('title', ''),
+            'authors': vi.get('authors', []),
+            'publisher': vi.get('publisher', ''),
+            'pages': vi.get('pageCount') or 0,
+            'language': _LANG_MAP.get(vi.get('language', ''), vi.get('language', 'Português')),
+            'cover': vi.get('imageLinks', {}).get('thumbnail', '').replace('http:', 'https:'),
+            'isbn': isbn,
+        })
+    return JsonResponse({'items': items})
+
+
+@login_required
+@require_POST
+def add_book(request):
+    title = request.POST.get('title', '').strip()
+    author_name = request.POST.get('author_name', '').strip()
+    if not title or not author_name:
+        return redirect('overview')
+    country = request.POST.get('country', '').strip()
+    format_ = request.POST.get('format', 'Físico')
+    book_type = request.POST.get('book_type', 'Ficção')
+    language = request.POST.get('language', 'Português')
+    pages = int(request.POST.get('pages') or 0)
+    rating = float(request.POST.get('rating') or 0)
+    isbn = request.POST.get('isbn', '').strip()
+    cover_url = request.POST.get('cover_url', '').strip()
+    date_str = request.POST.get('completion_date', '').strip()
+    completion_date = None
+    if date_str:
+        try:
+            completion_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+        except ValueError:
+            pass
+    Book.objects.create(
+        user=request.user, title=title, author_name=author_name,
+        country=country, completion_date=completion_date, rating=rating,
+        pages=pages, format=format_, language=language, book_type=book_type,
+        cover_url=cover_url, isbn=isbn,
+    )
+    Author.objects.get_or_create(
+        user=request.user, name=author_name,
+        defaults={'country': country},
+    )
+    return redirect('overview')
+
+
+@login_required
+@require_POST
+def delete_book(request, book_id):
+    Book.objects.filter(user=request.user, pk=book_id).delete()
+    return redirect('overview')
+
+
+@login_required
+@require_POST
+def edit_book_cover(request, book_id):
+    cover_url = request.POST.get('cover_url', '').strip()
+    Book.objects.filter(user=request.user, pk=book_id).update(cover_url=cover_url)
+    return redirect('overview')
+
+
+@login_required
+@require_POST
+def edit_author(request):
+    name = request.POST.get('author_name', '').strip()
+    country = request.POST.get('country', '').strip()
+    photo_url = request.POST.get('photo_url', '').strip()
+    Author.objects.filter(user=request.user, name=name).update(
+        country=country, photo_url=photo_url,
+    )
+    return redirect('authors')
+
+
+@login_required
 def wishlist(request, wishlist_id=None):
-    wishlists = _load_wishlists()
+    wishlists = list(Wishlist.objects.filter(user=request.user))
 
     if not wishlists:
         return render(request, 'dashboard/wishlist.html', {
@@ -102,27 +256,33 @@ def wishlist(request, wishlist_id=None):
         })
 
     if wishlist_id is None:
-        return redirect('wishlist_detail', wishlist_id=wishlists[0]['id'])
+        return redirect('wishlist_detail', wishlist_id=wishlists[0].slug)
 
-    active = next((w for w in wishlists if w['id'] == wishlist_id), wishlists[0])
+    active = next((w for w in wishlists if w.slug == wishlist_id), wishlists[0])
 
     force = request.GET.get('refresh') == '1'
-    data = fetch_and_cache_wishlist(wishlist_id=active['id'], url=active['url'], force=True) \
-        if force else get_wishlist_data(active['id'], active['url'])
+    data = fetch_and_cache_wishlist(wishlist_id=str(active.pk), url=active.url, force=True) \
+        if force else get_wishlist_data(str(active.pk), active.url)
 
-    targets = _load_targets()
+    targets = {t.asin: t.target_price for t in WishlistTarget.objects.filter(user=request.user)}
     items = data['items']
     for item in items:
         item['target_price'] = targets.get(item['asin']) or None
 
-    enriched_wishlists = [
-        {**wl, 'below_target_count': _count_below_target(wl['id'], targets)}
-        for wl in wishlists
+    enriched = [
+        {
+            'id': w.slug,
+            'name': w.name,
+            'url': w.url,
+            'below_target_count': _count_below_target(w.pk, request.user),
+        }
+        for w in wishlists
     ]
+    active_dict = {'id': active.slug, 'name': active.name, 'url': active.url}
 
     return render(request, 'dashboard/wishlist.html', {
-        'wishlists': enriched_wishlists,
-        'active_wishlist': active,
+        'wishlists': enriched,
+        'active_wishlist': active_dict,
         'wishlist_items': items,
         'wishlist_error': data.get('error'),
         'wishlist_count': len(items),
@@ -130,56 +290,50 @@ def wishlist(request, wishlist_id=None):
     })
 
 
-@csrf_exempt
+@login_required
 @require_POST
 def add_wishlist(request):
     name = request.POST.get('name', '').strip()
     url = request.POST.get('url', '').strip()
     if not name or not url:
         return redirect('wishlist')
-    wishlists = _load_wishlists()
     slug = _slugify(name) or 'lista'
-    existing_ids = {w['id'] for w in wishlists}
+    existing = set(Wishlist.objects.filter(user=request.user).values_list('slug', flat=True))
     base, counter = slug, 2
-    while slug in existing_ids:
+    while slug in existing:
         slug = f'{base}-{counter}'
         counter += 1
-    wishlists.append({'id': slug, 'name': name, 'url': url})
-    _save_wishlists(wishlists)
+    Wishlist.objects.create(user=request.user, slug=slug, name=name, url=url)
     return redirect('wishlist_detail', wishlist_id=slug)
 
 
-@csrf_exempt
+@login_required
 @require_POST
 def edit_wishlist(request, wishlist_id):
     name = request.POST.get('name', '').strip()
     url = request.POST.get('url', '').strip()
     if not name or not url:
         return redirect('wishlist_detail', wishlist_id=wishlist_id)
-    wishlists = _load_wishlists()
-    for wl in wishlists:
-        if wl['id'] == wishlist_id:
-            wl['name'] = name
-            wl['url'] = url
-            break
-    _save_wishlists(wishlists)
+    Wishlist.objects.filter(user=request.user, slug=wishlist_id).update(name=name, url=url)
     return redirect('wishlist_detail', wishlist_id=wishlist_id)
 
 
-@csrf_exempt
+@login_required
 @require_POST
 def delete_wishlist(request, wishlist_id):
-    wishlists = _load_wishlists()
-    wishlists = [w for w in wishlists if w['id'] != wishlist_id]
-    _save_wishlists(wishlists)
-    cache_file = BASE_DIR / '.tmp' / f'wishlist_cache_{wishlist_id}.json'
-    cache_file.unlink(missing_ok=True)
-    if wishlists:
-        return redirect('wishlist_detail', wishlist_id=wishlists[0]['id'])
+    wl = Wishlist.objects.filter(user=request.user, slug=wishlist_id).first()
+    if wl:
+        cache_file = BASE_DIR / '.tmp' / f'wishlist_cache_{wl.pk}.json'
+        cache_file.unlink(missing_ok=True)
+        wl.delete()
+    remaining = list(Wishlist.objects.filter(user=request.user))
+    if remaining:
+        return redirect('wishlist_detail', wishlist_id=remaining[0].slug)
     return redirect('wishlist')
 
 
 @csrf_exempt
+@login_required
 @require_POST
 def set_wishlist_target(request):
     try:
@@ -188,14 +342,14 @@ def set_wishlist_target(request):
         target = body.get('target')
         if not asin:
             return JsonResponse({'ok': False, 'error': 'missing asin'}, status=400)
-        targets = _load_targets()
         if target:
-            targets[asin] = float(target)
+            WishlistTarget.objects.update_or_create(
+                user=request.user,
+                asin=asin,
+                defaults={'target_price': float(target)},
+            )
         else:
-            targets.pop(asin, None)
-        os.makedirs(os.path.dirname(TARGETS_FILE), exist_ok=True)
-        with open(TARGETS_FILE, 'w', encoding='utf-8') as f:
-            json.dump(targets, f, ensure_ascii=False, indent=2)
+            WishlistTarget.objects.filter(user=request.user, asin=asin).delete()
         return JsonResponse({'ok': True})
     except (ValueError, TypeError) as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)

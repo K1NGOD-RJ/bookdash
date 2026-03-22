@@ -419,3 +419,98 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
   border: 1px solid #ef4444; border-radius: 4px;
   color: #fff; font-size: 0.85rem; padding: 2px 6px; outline: none;
 }
+
+/* --- AUTH PAGES --- */
+.auth-page { min-height: 100vh; background: #0f0f13; display: flex; align-items: center; justify-content: center; }
+.auth-card { background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 40px; width: 360px; max-width: 95vw; display: flex; flex-direction: column; gap: 20px; }
+.auth-logo { display: flex; align-items: center; gap: 10px; }
+.auth-brand { font-size: 1.1rem; font-weight: 700; color: #fff; }
+.auth-card h2 { color: #fff; font-size: 1.3rem; font-weight: 600; }
+.auth-field { display: flex; flex-direction: column; gap: 6px; }
+.auth-field label { font-size: 0.8rem; color: #a1a1aa; }
+.auth-field input { background: #0f0f13; border: 1px solid #3f3f46; border-radius: 6px; color: #fff; padding: 10px 14px; font-size: 0.9rem; outline: none; }
+.auth-field input:focus { border-color: #ef4444; }
+.btn-auth { background: #ef4444; border: none; color: #fff; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; width: 100%; }
+.btn-auth:hover { background: #dc2626; }
+.auth-link { font-size: 0.85rem; color: #71717a; text-align: center; }
+.auth-link a { color: #a1a1aa; text-decoration: underline; }
+.auth-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 10px 14px; border-radius: 6px; font-size: 0.85rem; }
+
+/* --- HEADER USER + LOGOUT --- */
+.header-right { display: flex; align-items: center; gap: 10px; }
+.btn-logout { background: none; border: none; color: #71717a; cursor: pointer; padding: 4px; border-radius: 6px; display: flex; align-items: center; }
+.btn-logout:hover { color: #ef4444; }
+
+/* --- ADD BOOK BUTTON --- */
+.btn-add-book { display: flex; align-items: center; gap: 8px; background: #ef4444; border: none; color: #fff; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+.btn-add-book:hover { background: #dc2626; }
+
+/* --- MY BOOKS TABLE --- */
+.my-books-section { margin-top: 32px; }
+.my-books-title { font-size: 1rem; font-weight: 600; color: #fff; margin-bottom: 12px; }
+.my-books-count { background: #27272a; color: #a1a1aa; font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; margin-left: 8px; font-weight: 500; }
+.my-books-table-wrap { overflow-x: auto; border: 1px solid #27272a; border-radius: 10px; }
+.my-books-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.my-books-table th { background: #18181b; color: #71717a; font-weight: 500; padding: 10px 12px; text-align: left; border-bottom: 1px solid #27272a; }
+.my-books-table td { padding: 8px 12px; border-bottom: 1px solid #1f1f23; color: #e5e5e5; vertical-align: middle; }
+.my-books-table tr:last-child td { border-bottom: none; }
+.my-books-table tr:hover td { background: #18181b; }
+.book-cover-cell { width: 40px; }
+.book-row-cover { width: 32px; height: 44px; object-fit: cover; border-radius: 3px; display: block; }
+.book-title-cell { max-width: 220px; font-weight: 500; color: #fff; }
+.btn-delete-book { background: none; border: none; color: #52525b; cursor: pointer; padding: 4px; border-radius: 4px; display: flex; align-items: center; }
+.btn-delete-book:hover { color: #ef4444; }
+
+/* --- ADD BOOK MODAL --- */
+.modal-book { width: 560px; max-width: 96vw; max-height: 90vh; overflow-y: auto; }
+.book-search-bar { display: flex; align-items: center; gap: 10px; background: #0f0f13; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px 14px; margin: 16px 0 12px; }
+.book-search-bar input { background: none; border: none; outline: none; color: #fff; font-size: 0.9rem; flex: 1; }
+.book-search-results { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.book-search-hint { color: #71717a; font-size: 0.85rem; padding: 8px 0; }
+.book-result-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #27272a; border-radius: 8px; background: #0f0f13; }
+.book-result-item:hover { border-color: #3f3f46; }
+.book-result-cover { width: 36px; height: 50px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
+.book-result-cover-placeholder { width: 36px; height: 50px; background: #27272a; border-radius: 3px; flex-shrink: 0; }
+.book-result-info { flex: 1; min-width: 0; }
+.book-result-title { font-size: 0.85rem; font-weight: 600; color: #fff; margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-result-meta { font-size: 0.75rem; color: #71717a; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-select-book { background: #ef4444; border: none; color: #fff; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; flex-shrink: 0; }
+.btn-select-book:hover { background: #dc2626; }
+
+/* Confirm state */
+.book-confirm-preview { display: flex; align-items: center; gap: 14px; padding: 12px; background: #0f0f13; border: 1px solid #27272a; border-radius: 8px; margin: 12px 0 16px; }
+.confirm-cover-img { width: 44px; height: 60px; object-fit: cover; border-radius: 3px; }
+.confirm-book-title { font-size: 0.9rem; font-weight: 600; color: #fff; margin: 0 0 4px; }
+.confirm-book-author { font-size: 0.8rem; color: #a1a1aa; margin: 0; }
+.book-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.book-form-field { display: flex; flex-direction: column; gap: 5px; }
+.book-form-field--full { grid-column: 1 / -1; }
+.book-form-field label { font-size: 0.78rem; color: #a1a1aa; }
+.book-form-field input, .book-form-field select { background: #0f0f13; border: 1px solid #3f3f46; border-radius: 6px; color: #fff; padding: 8px 10px; font-size: 0.85rem; outline: none; }
+.book-form-field input:focus, .book-form-field select:focus { border-color: #ef4444; }
+.book-form-field select option { background: #18181b; }
+.readonly-input { color: #a1a1aa !important; cursor: default; }
+
+/* --- INLINE COVER EDIT --- */
+.cover-cell-wrap { position: relative; display: inline-flex; align-items: center; }
+.book-row-cover-empty { width: 32px; height: 44px; background: #27272a; border-radius: 3px; }
+.btn-edit-cover { position: absolute; bottom: 0; right: -2px; background: rgba(15,15,19,0.85); border: none; color: #a1a1aa; cursor: pointer; font-size: 0.7rem; padding: 1px 3px; border-radius: 3px; opacity: 0; transition: opacity 0.15s; line-height: 1; }
+.cover-cell-wrap:hover .btn-edit-cover { opacity: 1; }
+.cover-edit-inline { display: flex; align-items: center; gap: 4px; min-width: 220px; }
+.cover-url-input { flex: 1; background: #0f0f13; border: 1px solid #ef4444; border-radius: 5px; color: #fff; padding: 4px 8px; font-size: 0.8rem; outline: none; min-width: 0; }
+.btn-cover-save, .btn-cover-cancel { background: none; border: none; cursor: pointer; padding: 4px 6px; border-radius: 4px; font-size: 0.85rem; flex-shrink: 0; }
+.btn-cover-save { color: #10b981; }
+.btn-cover-cancel { color: #71717a; }
+.btn-cover-save:hover { color: #34d399; }
+.btn-cover-cancel:hover { color: #ef4444; }
+
+/* --- MANUAL REGISTER HINT --- */
+.manual-register-hint { font-size: 0.82rem; color: #71717a; margin-top: 10px; }
+.btn-link { background: none; border: none; color: #a1a1aa; cursor: pointer; font-size: inherit; text-decoration: underline; padding: 0; }
+.btn-link:hover { color: #fff; }
+
+/* --- EDIT AUTHOR BUTTON ON CARD --- */
+.btn-edit-author { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #52525b; cursor: pointer; font-size: 1rem; padding: 4px; border-radius: 4px; opacity: 0; transition: opacity 0.15s; }
+.author-card { position: relative; }
+.author-card:hover .btn-edit-author { opacity: 1; }
+.btn-edit-author:hover { color: #a1a1aa; }
