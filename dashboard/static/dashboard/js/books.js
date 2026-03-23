@@ -133,10 +133,43 @@
     });
   }
 
+  // ── Edit book modal ────────────────────────────────────────────────────────
+  var editModal   = document.getElementById('modal-edit-book');
+  var editForm    = document.getElementById('edit-book-form');
+  var btnCancelEdit = document.getElementById('btn-cancel-edit-book');
+
+  if (editModal && btnCancelEdit) {
+    btnCancelEdit.addEventListener('click', function () {
+      editModal.style.display = 'none';
+    });
+    editModal.addEventListener('click', function (e) {
+      if (e.target === editModal) editModal.style.display = 'none';
+    });
+  }
+
   // ── Inline cover edit ──────────────────────────────────────────────────────
   var tableWrap = document.querySelector('.my-books-table-wrap');
   if (tableWrap) {
     tableWrap.addEventListener('click', function (e) {
+      // Edit book button
+      var editBtn = e.target.closest('.btn-edit-book');
+      if (editBtn && editModal && editForm) {
+        var d = editBtn.dataset;
+        editForm.action = '/livros/' + d.bookId + '/editar/';
+        document.getElementById('eb-title').value  = d.title;
+        document.getElementById('eb-author').value = d.author;
+        document.getElementById('eb-country').value = d.country;
+        document.getElementById('eb-language').value = d.language;
+        document.getElementById('eb-format').value  = d.format;
+        document.getElementById('eb-type').value    = d.type;
+        document.getElementById('eb-pages').value   = d.pages;
+        document.getElementById('eb-rating').value  = d.rating;
+        document.getElementById('eb-date').value    = d.date;
+        document.getElementById('eb-cover').value   = d.cover;
+        editModal.style.display = 'flex';
+        return;
+      }
+
       var btn = e.target.closest('.btn-edit-cover');
       if (!btn) return;
 

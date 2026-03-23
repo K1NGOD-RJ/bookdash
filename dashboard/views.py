@@ -10,7 +10,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -216,6 +216,26 @@ def add_book(request):
 @require_POST
 def delete_book(request, book_id):
     Book.objects.filter(user=request.user, pk=book_id).delete()
+    return redirect('overview')
+
+
+@login_required
+@require_POST
+def edit_book(request, book_id):
+    from datetime import date as date_type
+    book = get_object_or_404(Book, pk=book_id, user=request.user)
+    book.title = request.POST.get('title', book.title).strip() or book.title
+    book.author_name = request.POST.get('author_name', book.author_name).strip() or book.author_name
+    book.country = request.POST.get('country', book.country).strip()
+    book.language = request.POST.get('language', book.language).strip()
+    book.format = request.POST.get('format', book.format).strip()
+    book.book_type = request.POST.get('book_type', book.book_type).strip()
+    book.pages = int(request.POST.get('pages') or 0)
+    book.rating = float(request.POST.get('rating') or 0)
+    book.cover_url = request.POST.get('cover_url', book.cover_url).strip()
+    date_str = request.POST.get('completion_date', '').strip()
+    book.completion_date = date_type.fromisoformat(date_str) if date_str else None
+    book.save()
     return redirect('overview')
 
 

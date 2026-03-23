@@ -10,6 +10,7 @@ urlpatterns = [
     path('livros/buscar/', views.book_search, name='book_search'),
     path('livros/adicionar/', views.add_book, name='add_book'),
     path('livros/<int:book_id>/excluir/', views.delete_book, name='delete_book'),
+    path('livros/<int:book_id>/editar/', views.edit_book, name='edit_book'),
     path('livros/<int:book_id>/capa/', views.edit_book_cover, name='edit_book_cover'),
     path('autores/editar/', views.edit_author, name='edit_author'),
     path('lista-de-desejos/set-target/', views.set_wishlist_target, name='set_wishlist_target'),
