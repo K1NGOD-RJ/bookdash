@@ -29,14 +29,18 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
         Lista de Desejos
       </a>
+      <a href="{% url 'bookshelf' %}" class="{% if active_tab == 'estante' %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="7" height="18"/><rect x="9" y="8" width="7" height="13"/><rect x="16" y="5" width="6" height="16"/></svg>
+        Estante
+      </a>
     </nav>
   </aside>
 
   <main class="main-content">
     <header class="header">
       <div>
-        <h1>{% if active_tab == 'geral' %}Monitoramento de Leituras{% elif active_tab == 'autores' %}Análise de Autores{% else %}Lista de Desejos{% endif %}</h1>
-        <p class="subtitle">{% if active_tab == 'geral' %}Visão Geral - Estatísticas da sua biblioteca{% elif active_tab == 'autores' %}Autores - Produtividade e Avaliações{% else %}Livros na fila da Amazon Brasil{% endif %}</p>
+        <h1>{% if active_tab == 'geral' %}Monitoramento de Leituras{% elif active_tab == 'autores' %}Análise de Autores{% elif active_tab == 'estante' %}Minha Estante{% else %}Lista de Desejos{% endif %}</h1>
+        <p class="subtitle">{% if active_tab == 'geral' %}Visão Geral - Estatísticas da sua biblioteca{% elif active_tab == 'autores' %}Autores - Produtividade e Avaliações{% elif active_tab == 'estante' %}Sua coleção de livros{% else %}Livros na fila da Amazon Brasil{% endif %}</p>
       </div>
       <div class="header-right">
         <span class="user-profile" title="{{ request.user.email }}">{{ request.user.email|slice:":2"|upper }}</span>

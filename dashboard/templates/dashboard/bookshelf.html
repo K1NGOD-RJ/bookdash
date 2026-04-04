@@ -1,0 +1,514 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+  .shelf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .shelf-counts {
+    display: flex;
+    gap: 16px;
+  }
+  .shelf-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+  .shelf-badge strong {
+    color: var(--text-primary, #f1f5f9);
+    font-size: 1rem;
+  }
+  .shelf-filter-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .shelf-tab {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border, #334155);
+    background: transparent;
+    color: var(--text-secondary, #94a3b8);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+  .shelf-tab:hover,
+  .shelf-tab.active {
+    background: var(--accent, #3b82f6);
+    border-color: var(--accent, #3b82f6);
+    color: #fff;
+  }
+  .shelf-section {
+    margin-bottom: 40px;
+  }
+  .shelf-section-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary, #94a3b8);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #8B6914;
+  }
+  .bookshelf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 12px;
+    padding: 16px 12px 24px;
+    background: linear-gradient(to bottom, #1e293b 92%, #8B6914 92%, #8B6914 96%, #5a3e0a 96%);
+    border-radius: 4px;
+    min-height: 160px;
+  }
+  .book-spine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .book-cover-wrap {
+    width: 72px;
+    height: 108px;
+    border-radius: 2px 4px 4px 2px;
+    overflow: hidden;
+    box-shadow: -3px 3px 8px rgba(0,0,0,0.5), inset -2px 0 4px rgba(0,0,0,0.2);
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .book-spine:hover .book-cover-wrap {
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: -3px 8px 16px rgba(0,0,0,0.6);
+  }
+  .book-cover-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .book-cover-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    text-align: center;
+    font-size: 0.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+    word-break: break-word;
+    hyphens: auto;
+    color: rgba(255,255,255,0.9);
+  }
+  .book-spine-label {
+    margin-top: 6px;
+    font-size: 0.62rem;
+    color: var(--text-secondary, #94a3b8);
+    text-align: center;
+    max-width: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Tooltip on hover */
+  .book-tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 8px 10px;
+    min-width: 140px;
+    max-width: 180px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .book-spine:hover .book-tooltip {
+    display: block;
+  }
+  .book-tooltip-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-bottom: 2px;
+    word-break: break-word;
+  }
+  .book-tooltip-author {
+    font-size: 0.7rem;
+    color: #94a3b8;
+  }
+  .book-tooltip-meta {
+    font-size: 0.68rem;
+    color: #64748b;
+    margin-top: 4px;
+  }
+  /* Status toggle */
+  .book-status-form {
+    margin-top: 4px;
+  }
+  .btn-status-toggle {
+    font-size: 0.6rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-status-toggle.lido {
+    color: #4ade80;
+    border-color: #4ade80;
+  }
+  .btn-status-toggle.lido:hover {
+    background: #4ade80;
+    color: #0f172a;
+  }
+  .btn-status-toggle.quero_ler {
+    color: #f59e0b;
+    border-color: #f59e0b;
+  }
+  .btn-status-toggle.quero_ler:hover {
+    background: #f59e0b;
+    color: #0f172a;
+  }
+  .empty-shelf {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #64748b;
+    font-size: 0.85rem;
+    padding: 32px 0;
+  }
+  .btn-add-book-shelf {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    background: var(--accent, #3b82f6);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: opacity 0.15s;
+  }
+  .btn-add-book-shelf:hover { opacity: 0.85; }
+</style>
+
+<!-- Header row -->
+<div class="shelf-header">
+  <div class="shelf-counts">
+    <span class="shelf-badge">
+      <strong>{{ total }}</strong> total
+    </span>
+    <span class="shelf-badge">
+      <strong style="color:#4ade80">{{ lidos }}</strong> lidos
+    </span>
+    <span class="shelf-badge">
+      <strong style="color:#f59e0b">{{ quero_ler }}</strong> a ler
+    </span>
+  </div>
+  <button id="btn-add-book" class="btn-add-book-shelf" type="button">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Adicionar Livro
+  </button>
+</div>
+
+<!-- Format filter tabs -->
+<div class="shelf-filter-tabs">
+  <button class="shelf-tab active" data-filter="todos">Todos</button>
+  <button class="shelf-tab" data-filter="Físico">Físico</button>
+  <button class="shelf-tab" data-filter="Ebook">Ebook</button>
+  <button class="shelf-tab" data-filter="Audiobook">Audiobook</button>
+</div>
+
+<!-- Lidos section -->
+<div class="shelf-section" data-section="lido">
+  <div class="shelf-section-title">Lidos</div>
+  <div class="bookshelf-grid" id="grid-lido">
+    {% for book in books %}{% if book.status == 'lido' %}
+    <div class="book-spine" data-format="{{ book.format }}">
+      <div class="book-cover-wrap" style="background: hsl({{ book.pk|stringformat:'d'|slice:'-2:'|add:'0' }}{% widthratio book.pk 1 137 %}, 45%, 28%);">
+        {% if book.cover_url %}
+          <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="book-cover-placeholder" style="display:none;background:hsl({% widthratio book.pk 1 137 %},45%,28%)">{{ book.title|slice:":30" }}</div>
+        {% else %}
+          <div class="book-cover-placeholder">{{ book.title|slice:":30" }}</div>
+        {% endif %}
+        <div class="book-tooltip">
+          <div class="book-tooltip-title">{{ book.title }}</div>
+          <div class="book-tooltip-author">{{ book.author_name }}</div>
+          <div class="book-tooltip-meta">
+            {% if book.rating %}★ {{ book.rating }}{% endif %}
+            {% if book.completion_date %} · {{ book.completion_date|date:"Y" }}{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="book-spine-label">{{ book.title|slice:":18" }}</div>
+      <form class="book-status-form" method="post" action="{% url 'set_book_status' book.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="quero_ler">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" class="btn-status-toggle lido" title="Marcar como A Ler">Lido ✓</button>
+      </form>
+    </div>
+    {% endif %}{% endfor %}
+    {% if lidos == 0 %}<div class="empty-shelf">Nenhum livro lido ainda.</div>{% endif %}
+  </div>
+</div>
+
+<!-- Quero Ler section -->
+<div class="shelf-section" data-section="quero_ler">
+  <div class="shelf-section-title">Quero Ler</div>
+  <div class="bookshelf-grid" id="grid-quero-ler">
+    {% for book in books %}{% if book.status == 'quero_ler' %}
+    <div class="book-spine" data-format="{{ book.format }}">
+      <div class="book-cover-wrap" style="background: hsl({% widthratio book.pk 1 137 %}, 45%, 28%);">
+        {% if book.cover_url %}
+          <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="book-cover-placeholder" style="display:none;background:hsl({% widthratio book.pk 1 137 %},45%,28%)">{{ book.title|slice:":30" }}</div>
+        {% else %}
+          <div class="book-cover-placeholder">{{ book.title|slice:":30" }}</div>
+        {% endif %}
+        <div class="book-tooltip">
+          <div class="book-tooltip-title">{{ book.title }}</div>
+          <div class="book-tooltip-author">{{ book.author_name }}</div>
+          <div class="book-tooltip-meta">{{ book.format }}</div>
+        </div>
+      </div>
+      <div class="book-spine-label">{{ book.title|slice:":18" }}</div>
+      <form class="book-status-form" method="post" action="{% url 'set_book_status' book.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="lido">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" class="btn-status-toggle quero_ler" title="Marcar como Lido">A Ler</button>
+      </form>
+    </div>
+    {% endif %}{% endfor %}
+    {% if quero_ler == 0 %}<div class="empty-shelf">Nenhum livro na fila ainda.</div>{% endif %}
+  </div>
+</div>
+
+<!-- Add Book Modal (same as overview) -->
+<div id="modal-add-book" class="modal-backdrop" style="display:none">
+  <div class="modal modal-book-add">
+    <h2 class="modal-title">Adicionar Livro</h2>
+
+    <!-- Search state -->
+    <div id="book-search-state">
+      <div class="book-search-wrap">
+        <input type="text" id="book-search-input" placeholder="Buscar por título ou ISBN…" autocomplete="off">
+      </div>
+      <div id="book-search-results" class="book-search-results"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-manual-from-search" class="btn-modal-link">Não encontrou? Cadastrar manualmente</button>
+        <button type="button" id="btn-cancel-search" class="btn-modal-cancel">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Confirm state -->
+    <div id="book-confirm-state" style="display:none">
+      <form method="post" action="{% url 'add_book' %}" id="confirm-book-form">
+        {% csrf_token %}
+        <input type="hidden" name="title" id="cf-title">
+        <input type="hidden" name="author_name" id="cf-author">
+        <input type="hidden" name="isbn" id="cf-isbn">
+        <input type="hidden" name="cover_url" id="cf-cover">
+        <div class="confirm-book-preview">
+          <img id="cf-cover-img" src="" alt="" style="max-height:120px;border-radius:4px;display:none">
+          <div>
+            <div id="cf-title-display" style="font-weight:600;margin-bottom:4px"></div>
+            <div id="cf-author-display" style="font-size:0.85rem;color:#94a3b8"></div>
+          </div>
+        </div>
+        <div class="book-form-grid">
+          <div class="book-form-field">
+            <label>País do Autor</label>
+            <select name="country" id="cf-country" required>
+              <option value="">Selecionar…</option>
+              {% for c in country_list %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Formato</label>
+            <select name="format" id="cf-format">
+              <option value="Físico">Físico</option>
+              <option value="Ebook">Ebook</option>
+              <option value="Audiobook">Audiobook</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Tipo</label>
+            <select name="book_type" id="cf-type">
+              <option value="Ficção">Ficção</option>
+              <option value="Não-Ficção">Não-Ficção</option>
+              <option value="Filosofia">Filosofia</option>
+              <option value="Técnico">Técnico</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Idioma</label>
+            <span id="cf-lang-display" style="font-size:0.9rem;color:#f1f5f9"></span>
+            <input type="hidden" name="language" id="cf-language" value="Português">
+          </div>
+          <div class="book-form-field">
+            <label>Páginas</label>
+            <input type="number" name="pages" id="cf-pages" min="0">
+          </div>
+          <div class="book-form-field">
+            <label>Avaliação (0–5)</label>
+            <input type="number" name="rating" id="cf-rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+          </div>
+          <div class="book-form-field">
+            <label>Status</label>
+            <select name="status" id="cf-status">
+              <option value="lido">Lido</option>
+              <option value="quero_ler">Quero Ler</option>
+            </select>
+          </div>
+          <div class="book-form-field" style="grid-column:1/-1">
+            <label>Data de conclusão</label>
+            <input type="date" name="completion_date" id="cf-date">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-back-to-search" class="btn-modal-cancel">← Voltar</button>
+          <button type="submit" class="btn-modal-confirm">Salvar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Manual state -->
+    <div id="book-manual-state" style="display:none">
+      <form method="post" action="{% url 'add_book' %}">
+        {% csrf_token %}
+        <div class="book-form-grid">
+          <div class="book-form-field">
+            <label>Título *</label>
+            <input type="text" name="title" placeholder="Título do livro" required>
+          </div>
+          <div class="book-form-field">
+            <label>Autor *</label>
+            <input type="text" name="author_name" placeholder="Nome do autor" required>
+          </div>
+          <div class="book-form-field">
+            <label>País do Autor</label>
+            <select name="country">
+              <option value="">Selecionar…</option>
+              {% for c in country_list %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Idioma</label>
+            <select name="language">
+              <option value="Português">Português</option>
+              <option value="Inglês">Inglês</option>
+              <option value="Espanhol">Espanhol</option>
+              <option value="Francês">Francês</option>
+              <option value="Alemão">Alemão</option>
+              <option value="Italiano">Italiano</option>
+              <option value="Japonês">Japonês</option>
+              <option value="Chinês">Chinês</option>
+              <option value="Russo">Russo</option>
+              <option value="Árabe">Árabe</option>
+              <option value="Coreano">Coreano</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Formato</label>
+            <select name="format">
+              <option value="Físico">Físico</option>
+              <option value="Ebook">Ebook</option>
+              <option value="Audiobook">Audiobook</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Tipo</label>
+            <select name="book_type">
+              <option value="Ficção">Ficção</option>
+              <option value="Não-Ficção">Não-Ficção</option>
+              <option value="Filosofia">Filosofia</option>
+              <option value="Técnico">Técnico</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Páginas</label>
+            <input type="number" name="pages" min="0">
+          </div>
+          <div class="book-form-field">
+            <label>Avaliação (0–5)</label>
+            <input type="number" name="rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+          </div>
+          <div class="book-form-field">
+            <label>Status</label>
+            <select name="status">
+              <option value="lido">Lido</option>
+              <option value="quero_ler">Quero Ler</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Data de conclusão</label>
+            <input type="date" name="completion_date">
+          </div>
+          <div class="book-form-field" style="grid-column:1/-1">
+            <label>URL da capa (opcional)</label>
+            <input type="text" name="cover_url" placeholder="https://...">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-back-to-search-from-manual" class="btn-modal-cancel">← Voltar</button>
+          <button type="submit" class="btn-modal-confirm">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'dashboard/js/books.js' %}"></script>
+<script>
+(function () {
+  // Format filter tabs
+  var tabs = document.querySelectorAll('.shelf-tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      var filter = tab.dataset.filter;
+      document.querySelectorAll('.book-spine').forEach(function (spine) {
+        if (filter === 'todos' || spine.dataset.format === filter) {
+          spine.style.display = '';
+        } else {
+          spine.style.display = 'none';
+        }
+      });
+      // Hide empty sections that have no visible books
+      document.querySelectorAll('.shelf-section').forEach(function (section) {
+        var visible = section.querySelectorAll('.book-spine:not([style*="none"])').length;
+        section.style.display = visible === 0 && filter !== 'todos' ? 'none' : '';
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -149,6 +149,7 @@
               data-rating="{{ book.rating }}"
               data-date="{{ book.completion_date|date:'Y-m-d'|default:'' }}"
               data-cover="{{ book.cover_url|escapejs }}"
+              data-status="{{ book.status }}"
               title="Editar">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
@@ -252,7 +253,14 @@
           </div>
           <div class="book-form-field">
             <label>Avaliação (0–5)</label>
-            <input type="number" name="rating" min="0" max="5" step="0.5" placeholder="ex: 4.5">
+            <input type="number" name="rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+          </div>
+          <div class="book-form-field">
+            <label>Status</label>
+            <select name="status">
+              <option value="lido">Lido</option>
+              <option value="quero_ler">Quero Ler</option>
+            </select>
           </div>
           <div class="book-form-field book-form-field--full">
             <label>Data de conclusão</label>
@@ -329,7 +337,14 @@
           </div>
           <div class="book-form-field">
             <label>Avaliação (0–5)</label>
-            <input type="number" name="rating" min="0" max="5" step="0.5" placeholder="ex: 4.5">
+            <input type="number" name="rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+          </div>
+          <div class="book-form-field">
+            <label>Status</label>
+            <select name="status">
+              <option value="lido">Lido</option>
+              <option value="quero_ler">Quero Ler</option>
+            </select>
           </div>
           <div class="book-form-field">
             <label>Data de conclusão</label>
@@ -337,7 +352,7 @@
           </div>
           <div class="book-form-field">
             <label>URL da capa (opcional)</label>
-            <input type="url" name="cover_url" placeholder="https://...">
+            <input type="text" name="cover_url" placeholder="https://...">
           </div>
         </div>
         <div class="modal-actions">
@@ -414,7 +429,14 @@
         </div>
         <div class="book-form-field">
           <label>Avaliação (0–5)</label>
-          <input type="number" name="rating" id="eb-rating" min="0" max="5" step="0.5" placeholder="ex: 4.5">
+          <input type="number" name="rating" id="eb-rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+        </div>
+        <div class="book-form-field">
+          <label>Status</label>
+          <select name="status" id="eb-status">
+            <option value="lido">Lido</option>
+            <option value="quero_ler">Quero Ler</option>
+          </select>
         </div>
         <div class="book-form-field">
           <label>Data de conclusão</label>
@@ -422,7 +444,7 @@
         </div>
         <div class="book-form-field">
           <label>URL da capa (opcional)</label>
-          <input type="url" name="cover_url" id="eb-cover" placeholder="https://...">
+          <input type="text" name="cover_url" id="eb-cover" placeholder="https://...">
         </div>
       </div>
       <div class="modal-actions">

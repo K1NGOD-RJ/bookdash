@@ -166,6 +166,7 @@
         document.getElementById('eb-rating').value  = d.rating;
         document.getElementById('eb-date').value    = d.date;
         document.getElementById('eb-cover').value   = d.cover;
+        document.getElementById('eb-status').value  = d.status || 'lido';
         editModal.style.display = 'flex';
         return;
       }

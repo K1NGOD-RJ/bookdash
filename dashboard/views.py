@@ -192,6 +192,9 @@ def add_book(request):
     rating = float(request.POST.get('rating') or 0)
     isbn = request.POST.get('isbn', '').strip()
     cover_url = request.POST.get('cover_url', '').strip()
+    status = request.POST.get('status', 'lido')
+    if status not in ('lido', 'quero_ler'):
+        status = 'lido'
     date_str = request.POST.get('completion_date', '').strip()
     completion_date = None
     if date_str:
@@ -203,7 +206,7 @@ def add_book(request):
         user=request.user, title=title, author_name=author_name,
         country=country, completion_date=completion_date, rating=rating,
         pages=pages, format=format_, language=language, book_type=book_type,
-        cover_url=cover_url, isbn=isbn,
+        cover_url=cover_url, isbn=isbn, status=status,
     )
     Author.objects.get_or_create(
         user=request.user, name=author_name,
@@ -230,13 +233,43 @@ def edit_book(request, book_id):
     book.language = request.POST.get('language', book.language).strip()
     book.format = request.POST.get('format', book.format).strip()
     book.book_type = request.POST.get('book_type', book.book_type).strip()
-    book.pages = int(request.POST.get('pages') or 0)
-    book.rating = float(request.POST.get('rating') or 0)
-    book.cover_url = request.POST.get('cover_url', book.cover_url).strip()
+    book.pages = int(request.POST.get('pages') or book.pages)
+    rating_str = request.POST.get('rating', '').strip()
+    book.rating = float(rating_str) if rating_str else book.rating
+    cover_str = request.POST.get('cover_url', '').strip()
+    book.cover_url = cover_str if cover_str else book.cover_url
+    status = request.POST.get('status', book.status)
+    if status in ('lido', 'quero_ler'):
+        book.status = status
     date_str = request.POST.get('completion_date', '').strip()
     book.completion_date = date_type.fromisoformat(date_str) if date_str else None
     book.save()
     return redirect('overview')
+
+
+@login_required
+def bookshelf(request):
+    books = Book.objects.filter(user=request.user)
+    context = {
+        'books': books,
+        'total': books.count(),
+        'lidos': books.filter(status='lido').count(),
+        'quero_ler': books.filter(status='quero_ler').count(),
+        'country_list': _country_list(),
+        'active_tab': 'estante',
+    }
+    return render(request, 'dashboard/bookshelf.html', context)
+
+
+@login_required
+@require_POST
+def set_book_status(request, book_id):
+    status = request.POST.get('status', 'lido')
+    if status not in ('lido', 'quero_ler'):
+        status = 'lido'
+    Book.objects.filter(user=request.user, pk=book_id).update(status=status)
+    next_url = request.POST.get('next', '')
+    return redirect(next_url if next_url else 'bookshelf')
 
 
 @login_required

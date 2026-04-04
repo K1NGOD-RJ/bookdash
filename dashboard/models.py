@@ -56,6 +56,10 @@ class Book(models.Model):
         ('Técnico', 'Técnico'),
         ('Outro', 'Outro'),
     ]
+    STATUS_CHOICES = [
+        ('lido', 'Lido'),
+        ('quero_ler', 'Quero Ler'),
+    ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='books')
     title = models.CharField(max_length=500)
@@ -69,6 +73,7 @@ class Book(models.Model):
     book_type = models.CharField(max_length=100, choices=TYPE_CHOICES, default='Ficção')
     cover_url = models.URLField(blank=True)
     isbn = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='lido')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

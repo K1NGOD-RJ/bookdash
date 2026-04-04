@@ -124,7 +124,8 @@ def _scrape_all_pages(wishlist_url: str) -> dict:
                 all_items.extend(items)
 
                 has_next = bool(soup.select_one('li.a-last:not(.a-disabled)'))
-                if not has_next or not items:
+                page_was_full = len(items) >= 10
+                if not items or (not has_next and not page_was_full):
                     break
 
                 if page_num < MAX_PAGES:

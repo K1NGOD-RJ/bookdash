@@ -155,6 +155,8 @@ COUNTRY_NAME_TO_ISO = {
     "Zimbabwe": "ZW",
     "Zâmbia": "ZM",
     "Zambia": "ZM",
+    "São Tomé e Príncipe": "ST",
+    "São Tomé and Príncipe": "ST",
 
     # Oceania
     "Austrália": "AU",
