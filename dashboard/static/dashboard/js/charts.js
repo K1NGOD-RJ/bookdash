@@ -69,7 +69,9 @@
 
   // --- Pie / Doughnut Chart ---
   function buildDoughnutChart(canvasId, data, colors) {
-    var ctx = document.getElementById(canvasId).getContext('2d');
+    var el = document.getElementById(canvasId);
+    if (!el || !data || data.length === 0) return;
+    var ctx = el.getContext('2d');
     new Chart(ctx, {
       type: 'doughnut',
       data: {
@@ -112,11 +114,9 @@
   };
 
   // --- Init ---
-  buildTimelineChart(timelineMonthly);
+  try { buildTimelineChart(timelineMonthly); } catch(e) { console.error('timeline', e); }
   buildDoughnutChart('format-chart', formatData, ['#ef4444', '#3b82f6', '#eab308', '#10b981', '#8b5cf6', '#f97316']);
   buildDoughnutChart('language-chart', languageData, ['#8b5cf6', '#ec4899', '#f97316', '#14b8a6', '#3b82f6', '#ef4444']);
-  if (genderData.length > 0) {
-    buildDoughnutChart('gender-chart', genderData, ['#3b82f6', '#ec4899', '#a78bfa', '#94a3b8']);
-  }
+  buildDoughnutChart('gender-chart', genderData, ['#3b82f6', '#ec4899', '#a78bfa', '#94a3b8']);
 
 })();

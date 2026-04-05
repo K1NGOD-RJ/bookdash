@@ -102,6 +102,17 @@
       });
   }
 
+  // Exposed so authors.js can open the add-book modal pre-filled for a specific author
+  window.openAddBookForAuthor = function (authorName, authorCountry) {
+    modal.style.display = 'flex';
+    showOnly(manualState);
+    var nameInput = manualState.querySelector('input[name="author_name"]');
+    var countrySelect = manualState.querySelector('select[name="country"]');
+    if (nameInput) nameInput.value = authorName || '';
+    if (countrySelect) countrySelect.value = authorCountry || '';
+    if (nameInput) nameInput.focus();
+  };
+
   // ── Add book modal event wiring ────────────────────────────────────────────
   if (btnOpen)       btnOpen.addEventListener('click', openModal);
   if (btnCancel)     btnCancel.addEventListener('click', closeModal);

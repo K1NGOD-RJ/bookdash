@@ -36,8 +36,12 @@
       + '<div class="author-title-group">'
       + '<h3 class="author-name">' + escapeHtml(author.name) + '</h3>'
       + (author.country ? '<span class="author-country">' + escapeHtml(author.country) + '</span>' : '')
+      + (author.gender ? '<span class="author-gender-badge">' + escapeHtml({'M':'♂ Masc','F':'♀ Fem','NB':'⚧ NB'}[author.gender] || '') + '</span>' : '')
       + '</div>'
+      + '<div class="author-card-actions">'
+      + '<button class="btn-add-book-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" title="Adicionar livro deste autor">+</button>'
       + '<button class="btn-edit-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" data-photo="' + escapeHtml(author.photo || '') + '" data-gender="' + escapeHtml(author.gender || '') + '" title="Editar autor">&#9998;</button>'
+      + '</div>'
       + '</div>'
       + '<div class="author-stats">'
       + '<div class="stat-row"><span>Obras Lidas</span><span class="stat-highlight">' + author.books + '</span></div>'
@@ -145,6 +149,14 @@
   var btnCancelEditAuthor = document.getElementById('btn-cancel-edit-author');
 
   document.getElementById('authors-grid').addEventListener('click', function (e) {
+    var addBtn = e.target.closest('.btn-add-book-author');
+    if (addBtn) {
+      e.stopPropagation();
+      if (window.openAddBookForAuthor) {
+        window.openAddBookForAuthor(addBtn.dataset.name, addBtn.dataset.country);
+      }
+      return;
+    }
     var btn = e.target.closest('.btn-edit-author');
     if (!btn) return;
     e.stopPropagation(); // don't open the detail modal

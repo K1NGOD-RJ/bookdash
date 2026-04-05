@@ -14,7 +14,7 @@
   .shelf-section { margin-bottom:40px; }
   .shelf-section-title { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8; margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid #8B6914; }
   .bookshelf-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:12px; padding:16px 12px 24px; background:linear-gradient(to bottom,#1e293b 92%,#8B6914 92%,#8B6914 96%,#5a3e0a 96%); border-radius:4px; min-height:160px; }
-  .book-spine { display:flex; flex-direction:column; align-items:center; cursor:default; position:relative; }
+  .book-spine { display:flex; flex-direction:column; align-items:center; cursor:pointer; position:relative; }
   .book-cover-wrap { width:72px; height:108px; border-radius:2px 4px 4px 2px; overflow:hidden; box-shadow:-3px 3px 8px rgba(0,0,0,.5),inset -2px 0 4px rgba(0,0,0,.2); transition:transform .15s,box-shadow .15s; position:relative; flex-shrink:0; }
   .book-spine:hover .book-cover-wrap { transform:translateY(-6px) scale(1.04); box-shadow:-3px 8px 16px rgba(0,0,0,.6); }
   .book-cover-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -67,7 +67,7 @@
   <div class="shelf-section-title">Lidos</div>
   <div class="bookshelf-grid">
     {% for book in books %}{% if book.status == 'lido' %}
-    <div class="book-spine" data-format="{{ book.format }}">
+    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title|escapejs }}" data-author="{{ book.author_name|escapejs }}" data-cover="{{ book.cover_url|escapejs }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country|escapejs }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
       <div class="book-cover-wrap" style="background:hsl({% widthratio book.pk 1 137 %},45%,28%)">
         {% if book.cover_url %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -97,7 +97,7 @@
   <div class="shelf-section-title">Lendo</div>
   <div class="bookshelf-grid">
     {% for book in books %}{% if book.status == 'lendo' %}
-    <div class="book-spine" data-format="{{ book.format }}">
+    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title|escapejs }}" data-author="{{ book.author_name|escapejs }}" data-cover="{{ book.cover_url|escapejs }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country|escapejs }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
       <div class="book-cover-wrap" style="background:hsl({% widthratio book.pk 1 137 %},45%,28%)">
         {% if book.cover_url %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -127,7 +127,7 @@
   <div class="shelf-section-title">Quero Ler</div>
   <div class="bookshelf-grid">
     {% for book in books %}{% if book.status == 'quero_ler' %}
-    <div class="book-spine" data-format="{{ book.format }}">
+    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title|escapejs }}" data-author="{{ book.author_name|escapejs }}" data-cover="{{ book.cover_url|escapejs }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country|escapejs }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
       <div class="book-cover-wrap" style="background:hsl({% widthratio book.pk 1 137 %},45%,28%)">
         {% if book.cover_url %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -154,12 +154,55 @@
 
 {% include 'dashboard/_add_book_modal.html' %}
 
+<!-- Book Detail Modal -->
+<div id="modal-book-detail" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box modal-book-detail">
+    <button class="modal-close-x" onclick="document.getElementById('modal-book-detail').style.display='none'">&#10005;</button>
+    <div class="bdetail-layout">
+      <div class="bdetail-cover-col">
+        <img id="bdetail-cover" src="" alt="" class="bdetail-cover-img" onerror="this.style.display='none'">
+        <div id="bdetail-cover-placeholder" class="bdetail-cover-placeholder" style="display:none"></div>
+      </div>
+      <div class="bdetail-info-col">
+        <h2 id="bdetail-title" class="bdetail-title"></h2>
+        <p id="bdetail-author" class="bdetail-author"></p>
+        <div class="bdetail-meta-grid">
+          <div class="bdetail-meta-item"><span class="bdetail-meta-label">País do Autor</span><span id="bdetail-country" class="bdetail-meta-value"></span></div>
+          <div class="bdetail-meta-item"><span class="bdetail-meta-label">Avaliação</span><span id="bdetail-rating" class="bdetail-meta-value" style="color:#eab308"></span></div>
+          <div class="bdetail-meta-item"><span class="bdetail-meta-label">Páginas</span><span id="bdetail-pages" class="bdetail-meta-value"></span></div>
+          <div class="bdetail-meta-item"><span class="bdetail-meta-label">Formato</span><span id="bdetail-format" class="bdetail-meta-value"></span></div>
+          <div class="bdetail-meta-item"><span class="bdetail-meta-label">Concluído</span><span id="bdetail-date" class="bdetail-meta-value"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal-close-x { position:absolute; top:12px; right:14px; background:none; border:none; color:#94a3b8; font-size:1.1rem; cursor:pointer; line-height:1; }
+  .modal-close-x:hover { color:#f1f5f9; }
+  .modal-box { position:relative; }
+  .modal-book-detail { max-width:520px; padding:24px; }
+  .bdetail-layout { display:flex; gap:24px; }
+  .bdetail-cover-col { flex-shrink:0; }
+  .bdetail-cover-img { width:120px; height:180px; object-fit:cover; border-radius:4px; box-shadow:-3px 4px 12px rgba(0,0,0,.5); }
+  .bdetail-cover-placeholder { width:120px; height:180px; border-radius:4px; background:#1e293b; display:flex; align-items:center; justify-content:center; font-size:.7rem; color:#64748b; text-align:center; padding:8px; }
+  .bdetail-info-col { flex:1; min-width:0; }
+  .bdetail-title { font-size:1.1rem; font-weight:700; color:#f1f5f9; margin:0 0 6px; line-height:1.35; }
+  .bdetail-author { font-size:.9rem; color:#94a3b8; margin:0 0 18px; }
+  .bdetail-meta-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .bdetail-meta-item { display:flex; flex-direction:column; gap:2px; }
+  .bdetail-meta-label { font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:#64748b; }
+  .bdetail-meta-value { font-size:.9rem; color:#e2e8f0; font-weight:500; }
+</style>
+
 {% endblock %}
 
 {% block scripts %}
 <script src="{% static 'dashboard/js/books.js' %}"></script>
 <script>
 (function () {
+  // --- Filter tabs ---
   var tabs = document.querySelectorAll('.shelf-tab');
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {
@@ -173,6 +216,36 @@
         var visible = section.querySelectorAll('.book-spine:not([style*="display: none"]):not([style*="display:none"])').length;
         section.style.display = (visible === 0 && filter !== 'todos') ? 'none' : '';
       });
+    });
+  });
+
+  // --- Book detail modal ---
+  var detailModal = document.getElementById('modal-book-detail');
+  document.querySelectorAll('.bookshelf-grid').forEach(function (grid) {
+    grid.addEventListener('click', function (e) {
+      if (e.target.closest('.book-status-form')) return; // don't intercept form clicks
+      var spine = e.target.closest('.book-spine');
+      if (!spine) return;
+      var d = spine.dataset;
+      var coverImg = document.getElementById('bdetail-cover');
+      var coverPh  = document.getElementById('bdetail-cover-placeholder');
+      if (d.cover) {
+        coverImg.src = d.cover;
+        coverImg.style.display = '';
+        coverPh.style.display = 'none';
+      } else {
+        coverImg.style.display = 'none';
+        coverPh.style.display = 'flex';
+        coverPh.textContent = d.title || '';
+      }
+      document.getElementById('bdetail-title').textContent   = d.title || '';
+      document.getElementById('bdetail-author').textContent  = d.author || '';
+      document.getElementById('bdetail-country').textContent = d.country || '—';
+      document.getElementById('bdetail-rating').textContent  = d.rating && d.rating !== '0' ? '★ ' + d.rating : '—';
+      document.getElementById('bdetail-pages').textContent   = d.pages && d.pages !== '0' ? d.pages + ' pgs' : '—';
+      document.getElementById('bdetail-format').textContent  = d.format || '—';
+      document.getElementById('bdetail-date').textContent    = d.date || '—';
+      detailModal.style.display = 'flex';
     });
   });
 })();
