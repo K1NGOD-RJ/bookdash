@@ -37,7 +37,7 @@
       + '<h3 class="author-name">' + escapeHtml(author.name) + '</h3>'
       + (author.country ? '<span class="author-country">' + escapeHtml(author.country) + '</span>' : '')
       + '</div>'
-      + '<button class="btn-edit-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" data-photo="' + escapeHtml(author.photo || '') + '" title="Editar autor">&#9998;</button>'
+      + '<button class="btn-edit-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" data-photo="' + escapeHtml(author.photo || '') + '" data-gender="' + escapeHtml(author.gender || '') + '" title="Editar autor">&#9998;</button>'
       + '</div>'
       + '<div class="author-stats">'
       + '<div class="stat-row"><span>Obras Lidas</span><span class="stat-highlight">' + author.books + '</span></div>'
@@ -150,8 +150,8 @@
     e.stopPropagation(); // don't open the detail modal
     document.getElementById('edit-author-name').value = btn.dataset.name;
     document.getElementById('edit-author-photo').value = btn.dataset.photo || '';
-    var sel = document.getElementById('edit-author-country');
-    sel.value = btn.dataset.country || '';
+    document.getElementById('edit-author-country').value = btn.dataset.country || '';
+    document.getElementById('edit-author-gender').value = btn.dataset.gender || '';
     editAuthorModal.style.display = 'flex';
   });
 

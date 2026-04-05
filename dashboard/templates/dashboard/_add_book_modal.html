@@ -1,0 +1,190 @@
+<!-- Add Book Modal — shared partial used by overview.html and bookshelf.html -->
+<div id="modal-add-book" class="modal-overlay" style="display:none">
+  <div class="modal-box modal-book">
+
+    <!-- Search state -->
+    <div id="book-search-state">
+      <h3>Adicionar Livro</h3>
+      <div class="book-search-bar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="book-search-input" placeholder="Buscar por título ou ISBN..." autocomplete="off">
+      </div>
+      <div id="book-search-results" class="book-search-results">
+        <p class="book-search-hint">Digite o título ou ISBN para buscar...</p>
+      </div>
+      <div class="manual-register-hint">
+        Não encontrou? <button type="button" id="btn-manual-register" class="btn-link">Cadastrar manualmente</button>
+      </div>
+      <div class="modal-actions" style="margin-top:8px">
+        <button type="button" id="btn-cancel-add-book" class="btn-modal-cancel">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Confirm state -->
+    <div id="book-confirm-state" style="display:none">
+      <h3>Confirmar Leitura</h3>
+      <div class="book-confirm-preview">
+        <img id="confirm-cover" src="" alt="" class="confirm-cover-img" style="display:none">
+        <div>
+          <p id="confirm-title" class="confirm-book-title"></p>
+          <p id="confirm-author" class="confirm-book-author"></p>
+        </div>
+      </div>
+      <form method="post" action="{% url 'add_book' %}">
+        {% csrf_token %}
+        <input type="hidden" name="title" id="hidden-title">
+        <input type="hidden" name="author_name" id="hidden-author">
+        <input type="hidden" name="cover_url" id="hidden-cover">
+        <input type="hidden" name="isbn" id="hidden-isbn">
+        <div class="book-form-grid">
+          <div class="book-form-field">
+            <label>País do autor</label>
+            <select name="country" id="field-country" required>
+              <option value="">Selecione...</option>
+              {% for c in country_list %}
+              <option value="{{ c }}">{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Formato</label>
+            <select name="format">
+              <option value="Físico">Físico</option>
+              <option value="Ebook">Ebook</option>
+              <option value="Audiobook">Audiobook</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Tipo</label>
+            <select name="book_type">
+              <option value="Ficção">Ficção</option>
+              <option value="Não-Ficção">Não-Ficção</option>
+              <option value="Filosofia">Filosofia</option>
+              <option value="Técnico">Técnico</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Idioma</label>
+            <input type="hidden" name="language" id="hidden-language">
+            <input type="text" id="display-language" readonly class="readonly-input">
+          </div>
+          <div class="book-form-field">
+            <label>Páginas</label>
+            <input type="number" name="pages" id="field-pages" min="0">
+          </div>
+          <div class="book-form-field">
+            <label>Avaliação (0–5)</label>
+            <input type="number" name="rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+          </div>
+          <div class="book-form-field">
+            <label>Status</label>
+            <select name="status">
+              <option value="lido">Lido</option>
+              <option value="lendo">Lendo</option>
+              <option value="quero_ler">Quero Ler</option>
+            </select>
+          </div>
+          <div class="book-form-field book-form-field--full">
+            <label>Data de conclusão</label>
+            <input type="date" name="completion_date">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-back-search" class="btn-modal-cancel">← Voltar</button>
+          <button type="submit" class="btn-modal-confirm">Salvar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Manual registration state -->
+    <div id="book-manual-state" style="display:none">
+      <h3>Cadastrar Livro Manualmente</h3>
+      <form method="post" action="{% url 'add_book' %}">
+        {% csrf_token %}
+        <div class="book-form-grid">
+          <div class="book-form-field book-form-field--full">
+            <label>Título *</label>
+            <input type="text" name="title" required autocomplete="off">
+          </div>
+          <div class="book-form-field book-form-field--full">
+            <label>Autor *</label>
+            <input type="text" name="author_name" required autocomplete="off">
+          </div>
+          <div class="book-form-field">
+            <label>País do autor *</label>
+            <select name="country" required>
+              <option value="">Selecione...</option>
+              {% for c in country_list %}
+              <option value="{{ c }}">{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Idioma</label>
+            <select name="language">
+              <option value="Português">Português</option>
+              <option value="Inglês">Inglês</option>
+              <option value="Espanhol">Espanhol</option>
+              <option value="Francês">Francês</option>
+              <option value="Alemão">Alemão</option>
+              <option value="Italiano">Italiano</option>
+              <option value="Japonês">Japonês</option>
+              <option value="Chinês">Chinês</option>
+              <option value="Russo">Russo</option>
+              <option value="Árabe">Árabe</option>
+              <option value="Coreano">Coreano</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Formato</label>
+            <select name="format">
+              <option value="Físico">Físico</option>
+              <option value="Ebook">Ebook</option>
+              <option value="Audiobook">Audiobook</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Tipo</label>
+            <select name="book_type">
+              <option value="Ficção">Ficção</option>
+              <option value="Não-Ficção">Não-Ficção</option>
+              <option value="Filosofia">Filosofia</option>
+              <option value="Técnico">Técnico</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Páginas</label>
+            <input type="number" name="pages" min="0">
+          </div>
+          <div class="book-form-field">
+            <label>Avaliação (0–5)</label>
+            <input type="number" name="rating" min="0" max="5" step="any" placeholder="ex: 4.5">
+          </div>
+          <div class="book-form-field">
+            <label>Status</label>
+            <select name="status">
+              <option value="lido">Lido</option>
+              <option value="lendo">Lendo</option>
+              <option value="quero_ler">Quero Ler</option>
+            </select>
+          </div>
+          <div class="book-form-field">
+            <label>Data de conclusão</label>
+            <input type="date" name="completion_date">
+          </div>
+          <div class="book-form-field">
+            <label>URL da capa (opcional)</label>
+            <input type="text" name="cover_url" placeholder="https://...">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-back-from-manual" class="btn-modal-cancel">← Voltar</button>
+          <button type="submit" class="btn-modal-confirm">Salvar</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>

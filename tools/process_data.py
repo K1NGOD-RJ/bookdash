@@ -149,6 +149,7 @@ def compute_authors_data(books: list[dict], authors_meta: list[dict]) -> list[di
             'avg_rating': avg,
             'photo': meta.get('Url_foto') or '',
             'country': meta.get('Pais') or '',
+            'gender': meta.get('Genero') or '',
             'tipos': sorted(a['tipos']),  # list for JSON serialization
         })
 

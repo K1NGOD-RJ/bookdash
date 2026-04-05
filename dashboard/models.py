@@ -31,10 +31,18 @@ class WishlistTarget(models.Model):
 
 
 class Author(models.Model):
+    GENDER_CHOICES = [
+        ('M', 'Masculino'),
+        ('F', 'Feminino'),
+        ('NB', 'Não-Binário'),
+        ('', 'Não informado'),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='authors')
     name = models.CharField(max_length=200)
     country = models.CharField(max_length=100, blank=True)
     photo_url = models.URLField(blank=True)
+    gender = models.CharField(max_length=2, choices=GENDER_CHOICES, blank=True, default='')
 
     class Meta:
         unique_together = ('user', 'name')
@@ -58,6 +66,7 @@ class Book(models.Model):
     ]
     STATUS_CHOICES = [
         ('lido', 'Lido'),
+        ('lendo', 'Lendo'),
         ('quero_ler', 'Quero Ler'),
     ]
 

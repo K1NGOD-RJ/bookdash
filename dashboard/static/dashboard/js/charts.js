@@ -5,9 +5,10 @@
   var timelineMonthly = JSON.parse(document.getElementById('timeline-monthly').textContent);
   var formatData = JSON.parse(document.getElementById('format-data').textContent);
   var languageData = JSON.parse(document.getElementById('language-data').textContent);
-  var countryData = JSON.parse(document.getElementById('country-data').textContent);
+  var genderEl = document.getElementById('gender-data');
+  var genderData = genderEl ? JSON.parse(genderEl.textContent) : [];
 
-  var currentTimeView = 'ano';
+  var currentTimeView = 'mes';
   var timelineChart = null;
 
   var CHART_DEFAULTS = {
@@ -66,43 +67,6 @@
     });
   }
 
-  // --- Countries Bar Chart ---
-  function buildCountriesChart() {
-    var top5 = countryData.slice(0, 5);
-    var ctx = document.getElementById('countries-chart').getContext('2d');
-    new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: top5.map(function (d) { return d.name; }),
-        datasets: [{
-          label: 'Livros',
-          data: top5.map(function (d) { return d.count; }),
-          backgroundColor: '#ef4444',
-          borderRadius: 4,
-        }],
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        plugins: {
-          legend: { display: false },
-          tooltip: CHART_DEFAULTS.tooltip,
-        },
-        scales: {
-          x: {
-            ticks: { color: '#666', font: { size: 12 }, precision: 0 },
-            grid: { color: CHART_DEFAULTS.grid, drawBorder: false },
-            beginAtZero: true,
-          },
-          y: {
-            ticks: { color: '#a1a1aa', font: { size: 12 } },
-            grid: { display: false },
-          },
-        },
-      },
-    });
-  }
-
   // --- Pie / Doughnut Chart ---
   function buildDoughnutChart(canvasId, data, colors) {
     var ctx = document.getElementById(canvasId).getContext('2d');
@@ -148,9 +112,11 @@
   };
 
   // --- Init ---
-  buildTimelineChart(timelineAnnual);
-  buildCountriesChart();
+  buildTimelineChart(timelineMonthly);
   buildDoughnutChart('format-chart', formatData, ['#ef4444', '#3b82f6', '#eab308', '#10b981', '#8b5cf6', '#f97316']);
   buildDoughnutChart('language-chart', languageData, ['#8b5cf6', '#ec4899', '#f97316', '#14b8a6', '#3b82f6', '#ef4444']);
+  if (genderData.length > 0) {
+    buildDoughnutChart('gender-chart', genderData, ['#3b82f6', '#ec4899', '#a78bfa', '#94a3b8']);
+  }
 
 })();

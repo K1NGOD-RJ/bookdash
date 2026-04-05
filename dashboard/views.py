@@ -108,6 +108,14 @@ def register_view(request):
 def overview(request):
     data = get_dashboard_data(request.user)
     user_books = Book.objects.filter(user=request.user).select_related()
+    _gender_label = {'M': 'Masculino', 'F': 'Feminino', 'NB': 'Não-Binário'}
+    gender_counts = {}
+    for book in Book.objects.filter(user=request.user, status='lido'):
+        author = Author.objects.filter(user=request.user, name=book.author_name).first()
+        g = (author.gender if author else '') or ''
+        label = _gender_label.get(g, 'Não informado')
+        gender_counts[label] = gender_counts.get(label, 0) + 1
+    gender_data = [{'name': k, 'value': v} for k, v in gender_counts.items()]
     context = {
         'kpis': data['kpis'],
         'country_data': data['country_data'],
@@ -116,6 +124,7 @@ def overview(request):
         'format_data': data['format_data'],
         'language_data': data['language_data'],
         'books_by_country': data['books_by_country'],
+        'gender_data': gender_data,
         'user_books': user_books,
         'country_list': _country_list(),
         'active_tab': 'geral',
@@ -193,7 +202,7 @@ def add_book(request):
     isbn = request.POST.get('isbn', '').strip()
     cover_url = request.POST.get('cover_url', '').strip()
     status = request.POST.get('status', 'lido')
-    if status not in ('lido', 'quero_ler'):
+    if status not in ('lido', 'lendo', 'quero_ler'):
         status = 'lido'
     date_str = request.POST.get('completion_date', '').strip()
     completion_date = None
@@ -239,7 +248,7 @@ def edit_book(request, book_id):
     cover_str = request.POST.get('cover_url', '').strip()
     book.cover_url = cover_str if cover_str else book.cover_url
     status = request.POST.get('status', book.status)
-    if status in ('lido', 'quero_ler'):
+    if status in ('lido', 'lendo', 'quero_ler'):
         book.status = status
     date_str = request.POST.get('completion_date', '').strip()
     book.completion_date = date_type.fromisoformat(date_str) if date_str else None
@@ -254,6 +263,7 @@ def bookshelf(request):
         'books': books,
         'total': books.count(),
         'lidos': books.filter(status='lido').count(),
+        'lendo': books.filter(status='lendo').count(),
         'quero_ler': books.filter(status='quero_ler').count(),
         'country_list': _country_list(),
         'active_tab': 'estante',
@@ -265,7 +275,7 @@ def bookshelf(request):
 @require_POST
 def set_book_status(request, book_id):
     status = request.POST.get('status', 'lido')
-    if status not in ('lido', 'quero_ler'):
+    if status not in ('lido', 'lendo', 'quero_ler'):
         status = 'lido'
     Book.objects.filter(user=request.user, pk=book_id).update(status=status)
     next_url = request.POST.get('next', '')
@@ -286,8 +296,9 @@ def edit_author(request):
     name = request.POST.get('author_name', '').strip()
     country = request.POST.get('country', '').strip()
     photo_url = request.POST.get('photo_url', '').strip()
+    gender = request.POST.get('gender', '').strip()
     Author.objects.filter(user=request.user, name=name).update(
-        country=country, photo_url=photo_url,
+        country=country, photo_url=photo_url, gender=gender,
     )
     return redirect('authors')
 

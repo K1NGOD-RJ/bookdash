@@ -100,6 +100,7 @@ def _scrape_all_pages(wishlist_url: str) -> dict:
             )
             page = context.new_page()
 
+            seen_asins = set()
             for page_num in range(1, MAX_PAGES + 1):
                 url = _build_url(wishlist_url, page_num)
                 page.goto(url, wait_until='domcontentloaded', timeout=30000)
@@ -121,11 +122,14 @@ def _scrape_all_pages(wishlist_url: str) -> dict:
                     raise ScrapingBlockedError('Amazon returned a CAPTCHA page')
 
                 items = _parse_items(soup)
-                all_items.extend(items)
+                new_items = [it for it in items if it['asin'] not in seen_asins]
+                if not new_items:
+                    break  # empty page or redirect loop (duplicate ASINs)
+                all_items.extend(new_items)
+                seen_asins.update(it['asin'] for it in new_items)
 
                 has_next = bool(soup.select_one('li.a-last:not(.a-disabled)'))
-                page_was_full = len(items) >= 10
-                if not items or (not has_next and not page_was_full):
+                if not has_next:
                     break
 
                 if page_num < MAX_PAGES:
