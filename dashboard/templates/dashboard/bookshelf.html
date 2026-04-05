@@ -67,7 +67,7 @@
   <div class="shelf-section-title">Lidos</div>
   <div class="bookshelf-grid">
     {% for book in books %}{% if book.status == 'lido' %}
-    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title|escapejs }}" data-author="{{ book.author_name|escapejs }}" data-cover="{{ book.cover_url|escapejs }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country|escapejs }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
+    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title }}" data-author="{{ book.author_name }}" data-cover="{{ book.cover_url|default:'' }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
       <div class="book-cover-wrap" style="background:hsl({% widthratio book.pk 1 137 %},45%,28%)">
         {% if book.cover_url %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -97,7 +97,7 @@
   <div class="shelf-section-title">Lendo</div>
   <div class="bookshelf-grid">
     {% for book in books %}{% if book.status == 'lendo' %}
-    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title|escapejs }}" data-author="{{ book.author_name|escapejs }}" data-cover="{{ book.cover_url|escapejs }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country|escapejs }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
+    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title }}" data-author="{{ book.author_name }}" data-cover="{{ book.cover_url|default:'' }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
       <div class="book-cover-wrap" style="background:hsl({% widthratio book.pk 1 137 %},45%,28%)">
         {% if book.cover_url %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -127,7 +127,7 @@
   <div class="shelf-section-title">Quero Ler</div>
   <div class="bookshelf-grid">
     {% for book in books %}{% if book.status == 'quero_ler' %}
-    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title|escapejs }}" data-author="{{ book.author_name|escapejs }}" data-cover="{{ book.cover_url|escapejs }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country|escapejs }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
+    <div class="book-spine" data-format="{{ book.format }}" data-title="{{ book.title }}" data-author="{{ book.author_name }}" data-cover="{{ book.cover_url|default:'' }}" data-rating="{{ book.rating|floatformat:'-1' }}" data-pages="{{ book.pages }}" data-country="{{ book.country }}" data-date="{{ book.completion_date|date:'d/m/Y'|default:'' }}">
       <div class="book-cover-wrap" style="background:hsl({% widthratio book.pk 1 137 %},45%,28%)">
         {% if book.cover_url %}
           <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
