@@ -157,6 +157,15 @@ COUNTRY_NAME_TO_ISO = {
     "Zambia": "ZM",
     "São Tomé e Príncipe": "ST",
     "São Tomé and Príncipe": "ST",
+    "Congo": "CG",
+    "República do Congo": "CG",
+    "Republic of the Congo": "CG",
+    "Congo-Brazzaville": "CG",
+    "República Democrática do Congo": "CD",
+    "Democratic Republic of the Congo": "CD",
+    "Congo-Kinshasa": "CD",
+    "RDC": "CD",
+    "DRC": "CD",
 
     # Oceania
     "Austrália": "AU",
