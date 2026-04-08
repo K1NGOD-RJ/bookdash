@@ -8,7 +8,11 @@
   .shelf-counts { display:flex; gap:16px; }
   .shelf-badge { display:flex; align-items:center; gap:6px; font-size:0.85rem; color:#94a3b8; }
   .shelf-badge strong { color:#f1f5f9; font-size:1rem; }
-  .shelf-filter-tabs { display:flex; gap:8px; margin-bottom:28px; flex-wrap:wrap; }
+  .shelf-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:28px; flex-wrap:wrap; }
+  .shelf-filter-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .shelf-sort-wrap { display:flex; align-items:center; gap:8px; }
+  .shelf-sort-label { font-size:0.8rem; color:#64748b; white-space:nowrap; }
+  .shelf-sort-select { font-size:0.8rem; padding:5px 10px; }
   .shelf-tab { padding:6px 16px; border-radius:20px; border:1px solid #334155; background:transparent; color:#94a3b8; cursor:pointer; font-size:0.85rem; transition:all .15s; }
   .shelf-tab:hover, .shelf-tab.active { background:#3b82f6; border-color:#3b82f6; color:#fff; }
   .shelf-section { margin-bottom:40px; }
@@ -52,12 +56,28 @@
   </button>
 </div>
 
-<!-- Format filter tabs -->
-<div class="shelf-filter-tabs">
-  <button class="shelf-tab active" data-filter="todos">Todos</button>
-  <button class="shelf-tab" data-filter="Físico">Físico</button>
-  <button class="shelf-tab" data-filter="Ebook">Ebook</button>
-  <button class="shelf-tab" data-filter="Audiobook">Audiobook</button>
+<!-- Format filter tabs + sort -->
+<div class="shelf-controls">
+  <div class="shelf-filter-tabs">
+    <button class="shelf-tab active" data-filter="todos">Todos</button>
+    <button class="shelf-tab" data-filter="Físico">Físico</button>
+    <button class="shelf-tab" data-filter="Ebook">Ebook</button>
+    <button class="shelf-tab" data-filter="Audiobook">Audiobook</button>
+  </div>
+  <div class="shelf-sort-wrap">
+    <label for="shelf-sort" class="shelf-sort-label">Ordenar:</label>
+    <select id="shelf-sort" class="sort-select shelf-sort-select">
+      <option value="default">Padrão (data de adição)</option>
+      <option value="alpha">A → Z</option>
+      <option value="alpha-desc">Z → A</option>
+      <option value="rating-desc">Melhor Nota</option>
+      <option value="rating-asc">Pior Nota</option>
+      <option value="date-desc">Conclusão Recente</option>
+      <option value="date-asc">Conclusão Antiga</option>
+      <option value="pages-desc">Mais Páginas</option>
+      <option value="pages-asc">Menos Páginas</option>
+    </select>
+  </div>
 </div>
 
 {% comment %}Reusable book-spine macro{% endcomment %}
@@ -202,21 +222,72 @@
 <script src="{% static 'dashboard/js/books.js' %}"></script>
 <script>
 (function () {
+  var currentFilter = 'todos';
+
+  // --- Sort helper ---
+  function sortValue(spine, key) {
+    switch (key) {
+      case 'alpha':      return (spine.dataset.title || '').toLowerCase();
+      case 'alpha-desc': return (spine.dataset.title || '').toLowerCase();
+      case 'rating-desc': return -(parseFloat(spine.dataset.rating) || 0);
+      case 'rating-asc':  return  (parseFloat(spine.dataset.rating) || 0);
+      case 'date-desc': {
+        var d = spine.dataset.date; // dd/mm/yyyy
+        if (!d) return '0000';
+        var p = d.split('/'); return -(parseInt(p[2]+p[1]+p[0]) || 0);
+      }
+      case 'date-asc': {
+        var d = spine.dataset.date;
+        if (!d) return '9999';
+        var p = d.split('/'); return parseInt(p[2]+p[1]+p[0]) || 0;
+      }
+      case 'pages-desc': return -(parseInt(spine.dataset.pages) || 0);
+      case 'pages-asc':  return  (parseInt(spine.dataset.pages) || 0);
+      default: return 0; // preserve DOM order
+    }
+  }
+
+  function applySort(sortKey) {
+    document.querySelectorAll('.bookshelf-grid').forEach(function (grid) {
+      var spines = Array.from(grid.querySelectorAll('.book-spine'));
+      if (sortKey === 'default') {
+        // restore original DOM order via data-order attribute set on first load
+        spines.sort(function (a, b) { return (parseInt(a.dataset.order)||0) - (parseInt(b.dataset.order)||0); });
+      } else {
+        spines.sort(function (a, b) {
+          var va = sortValue(a, sortKey), vb = sortValue(b, sortKey);
+          if (sortKey === 'alpha') return va.localeCompare(vb);
+          if (sortKey === 'alpha-desc') return vb.localeCompare(va);
+          return va - vb;
+        });
+      }
+      spines.forEach(function (s) { grid.appendChild(s); });
+    });
+  }
+
+  // Tag each spine with its original DOM order on page load
+  document.querySelectorAll('.book-spine').forEach(function (s, i) { s.dataset.order = i; });
+
   // --- Filter tabs ---
   var tabs = document.querySelectorAll('.shelf-tab');
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {
       tabs.forEach(function (t) { t.classList.remove('active'); });
       tab.classList.add('active');
-      var filter = tab.dataset.filter;
+      currentFilter = tab.dataset.filter;
       document.querySelectorAll('.book-spine').forEach(function (spine) {
-        spine.style.display = (filter === 'todos' || spine.dataset.format === filter) ? '' : 'none';
+        spine.style.display = (currentFilter === 'todos' || spine.dataset.format === currentFilter) ? '' : 'none';
       });
       document.querySelectorAll('.shelf-section').forEach(function (section) {
         var visible = section.querySelectorAll('.book-spine:not([style*="display: none"]):not([style*="display:none"])').length;
-        section.style.display = (visible === 0 && filter !== 'todos') ? 'none' : '';
+        section.style.display = (visible === 0 && currentFilter !== 'todos') ? 'none' : '';
       });
     });
+  });
+
+  // --- Sort select ---
+  document.getElementById('shelf-sort').addEventListener('change', function () {
+    applySort(this.value);
   });
 
   // --- Book detail modal ---
