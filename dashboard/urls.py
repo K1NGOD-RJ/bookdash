@@ -21,4 +21,8 @@ urlpatterns = [
     path('lista-de-desejos/<str:wishlist_id>/delete/', views.delete_wishlist, name='delete_wishlist'),
     path('lista-de-desejos/<str:wishlist_id>/', views.wishlist, name='wishlist_detail'),
     path('lista-de-desejos/', views.wishlist, name='wishlist'),
+    path('config/', views.config_panel, name='config_panel'),
+    path('config/<int:user_id>/senha/', views.config_set_password, name='config_set_password'),
+    path('config/<int:user_id>/atualizar/', views.config_update_user, name='config_update_user'),
+    path('config/<int:user_id>/excluir/', views.config_delete_user, name='config_delete_user'),
 ]

@@ -1,0 +1,157 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="config-wrapper">
+
+  <div class="config-summary">
+    <div class="config-stat"><span class="config-stat-value">{{ user_stats|length }}</span><span class="config-stat-label">Usuários</span></div>
+  </div>
+
+  <div class="config-users-grid">
+    {% for row in user_stats %}
+    {% with u=row.user %}
+    <div class="config-user-card">
+      <div class="config-user-header">
+        <div class="config-user-avatar">{{ u.email|slice:":2"|upper }}</div>
+        <div class="config-user-info">
+          <div class="config-user-email">{{ u.email }}</div>
+          <div class="config-user-meta">
+            Entrou {{ u.date_joined|date:"d/m/Y" }}
+            {% if u.last_login %} · Acesso {{ u.last_login|date:"d/m/Y" }}{% endif %}
+          </div>
+        </div>
+        <div class="config-user-badges">
+          {% if u.is_superuser %}<span class="badge badge-super">Admin</span>{% endif %}
+          {% if not u.is_active %}<span class="badge badge-inactive">Inativo</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="config-book-stats">
+        <div class="config-book-stat"><span class="cbs-val">{{ row.books_lido }}</span><span class="cbs-lbl">Lidos</span></div>
+        <div class="config-book-stat"><span class="cbs-val" style="color:#60a5fa">{{ row.books_lendo }}</span><span class="cbs-lbl">Lendo</span></div>
+        <div class="config-book-stat"><span class="cbs-val" style="color:#f59e0b">{{ row.books_quero }}</span><span class="cbs-lbl">Quero Ler</span></div>
+      </div>
+
+      <div class="config-user-actions">
+        <button class="btn-cfg btn-cfg-edit"
+          data-uid="{{ u.pk }}"
+          data-email="{{ u.email }}"
+          data-active="{{ u.is_active|yesno:'1,0' }}"
+          onclick="openEditModal(this)">Editar</button>
+        <button class="btn-cfg btn-cfg-pwd"
+          data-uid="{{ u.pk }}"
+          data-email="{{ u.email }}"
+          onclick="openPwdModal(this)">Senha</button>
+        {% if not u.is_superuser %}
+        <form method="post" action="{% url 'config_delete_user' u.pk %}" onsubmit="return confirm('Excluir {{ u.email }}? Todos os livros e dados serão apagados.')">
+          {% csrf_token %}
+          <button type="submit" class="btn-cfg btn-cfg-del">Excluir</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Edit User Modal -->
+<div id="modal-edit-user" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <h3>Editar Usuário</h3>
+    <form id="form-edit-user" method="post" action="">
+      {% csrf_token %}
+      <div class="modal-field">
+        <label>E-mail</label>
+        <input type="email" name="email" id="cfg-email" required autocomplete="off">
+      </div>
+      <div class="modal-field" style="flex-direction:row;align-items:center;gap:10px">
+        <input type="checkbox" name="is_active" id="cfg-active" value="1" style="width:auto;margin:0">
+        <label for="cfg-active" style="margin:0;font-weight:normal">Conta ativa</label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="document.getElementById('modal-edit-user').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn-modal-confirm">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Set Password Modal -->
+<div id="modal-set-pwd" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <h3>Definir Senha</h3>
+    <p id="pwd-modal-user" style="color:#94a3b8;font-size:.85rem;margin-bottom:16px"></p>
+    <form id="form-set-pwd" method="post" action="">
+      {% csrf_token %}
+      <div class="modal-field">
+        <label>Nova Senha</label>
+        <input type="password" name="password" id="cfg-password" required minlength="6" autocomplete="new-password">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="document.getElementById('modal-set-pwd').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn-modal-confirm">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .config-wrapper { padding: 0 4px; }
+  .config-summary { display:flex; gap:16px; margin-bottom:24px; }
+  .config-stat { background:#18181b; border:1px solid #27272a; border-radius:10px; padding:16px 28px; display:flex; flex-direction:column; align-items:center; }
+  .config-stat-value { font-size:1.8rem; font-weight:700; color:#f1f5f9; }
+  .config-stat-label { font-size:.75rem; color:#71717a; text-transform:uppercase; letter-spacing:.05em; }
+
+  .config-users-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  .config-user-card { background:#18181b; border:1px solid #27272a; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:16px; }
+
+  .config-user-header { display:flex; align-items:flex-start; gap:12px; }
+  .config-user-avatar { width:42px; height:42px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:.9rem; font-weight:700; color:#a1a1aa; flex-shrink:0; }
+  .config-user-info { flex:1; min-width:0; }
+  .config-user-email { font-size:.88rem; font-weight:600; color:#f1f5f9; word-break:break-all; }
+  .config-user-meta { font-size:.72rem; color:#52525b; margin-top:2px; }
+  .config-user-badges { display:flex; gap:4px; flex-shrink:0; }
+  .badge { font-size:.65rem; padding:2px 7px; border-radius:8px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .badge-super { background:#1e3a5f; color:#60a5fa; border:1px solid #1d4ed8; }
+  .badge-inactive { background:#3f1a1a; color:#f87171; border:1px solid #991b1b; }
+
+  .config-book-stats { display:flex; gap:12px; padding:12px 0; border-top:1px solid #27272a; border-bottom:1px solid #27272a; }
+  .config-book-stat { display:flex; flex-direction:column; align-items:center; flex:1; }
+  .cbs-val { font-size:1.1rem; font-weight:700; color:#e2e8f0; }
+  .cbs-lbl { font-size:.68rem; color:#52525b; text-transform:uppercase; letter-spacing:.04em; }
+
+  .config-user-actions { display:flex; gap:8px; }
+  .btn-cfg { border:none; border-radius:6px; padding:6px 14px; font-size:.8rem; font-weight:600; cursor:pointer; }
+  .btn-cfg-edit { background:#1e293b; color:#94a3b8; }
+  .btn-cfg-edit:hover { background:#334155; color:#f1f5f9; }
+  .btn-cfg-pwd { background:#1e3a2a; color:#4ade80; }
+  .btn-cfg-pwd:hover { background:#166534; color:#bbf7d0; }
+  .btn-cfg-del { background:#3f1a1a; color:#f87171; }
+  .btn-cfg-del:hover { background:#7f1d1d; color:#fca5a5; }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditModal(btn) {
+  var uid = btn.dataset.uid;
+  var email = btn.dataset.email;
+  var active = btn.dataset.active === '1';
+  document.getElementById('cfg-email').value = email;
+  document.getElementById('cfg-active').checked = active;
+  document.getElementById('form-edit-user').action = '/config/' + uid + '/atualizar/';
+  document.getElementById('modal-edit-user').style.display = 'flex';
+}
+function openPwdModal(btn) {
+  var uid = btn.dataset.uid;
+  document.getElementById('pwd-modal-user').textContent = btn.dataset.email;
+  document.getElementById('cfg-password').value = '';
+  document.getElementById('form-set-pwd').action = '/config/' + uid + '/senha/';
+  document.getElementById('modal-set-pwd').style.display = 'flex';
+}
+</script>
+{% endblock %}

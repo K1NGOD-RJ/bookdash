@@ -415,3 +415,67 @@ def set_wishlist_target(request):
         return JsonResponse({'ok': True})
     except (ValueError, TypeError) as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+
+
+# ── Superuser config panel ────────────────────────────────────────────────────
+
+def _superuser_required(view_func):
+    """Decorator: redirects non-superusers to overview."""
+    from functools import wraps
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated or not request.user.is_superuser:
+            return redirect('overview')
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
+@_superuser_required
+def config_panel(request):
+    users = User.objects.all().order_by('date_joined')
+    user_stats = []
+    for u in users:
+        user_stats.append({
+            'user': u,
+            'books_lido': Book.objects.filter(user=u, status='lido').count(),
+            'books_lendo': Book.objects.filter(user=u, status='lendo').count(),
+            'books_quero': Book.objects.filter(user=u, status='quero_ler').count(),
+        })
+    return render(request, 'dashboard/config.html', {
+        'user_stats': user_stats,
+        'active_tab': 'config',
+    })
+
+
+@_superuser_required
+@require_POST
+def config_set_password(request, user_id):
+    target = get_object_or_404(User, pk=user_id)
+    password = request.POST.get('password', '').strip()
+    if password:
+        target.set_password(password)
+        target.save()
+    return redirect('config_panel')
+
+
+@_superuser_required
+@require_POST
+def config_update_user(request, user_id):
+    target = get_object_or_404(User, pk=user_id)
+    email = request.POST.get('email', '').strip().lower()
+    is_active = request.POST.get('is_active') == '1'
+    if email:
+        target.email = email
+        target.username = email
+    target.is_active = is_active
+    target.save()
+    return redirect('config_panel')
+
+
+@_superuser_required
+@require_POST
+def config_delete_user(request, user_id):
+    if request.user.pk == user_id:
+        return redirect('config_panel')  # can't delete yourself
+    User.objects.filter(pk=user_id).delete()
+    return redirect('config_panel')
