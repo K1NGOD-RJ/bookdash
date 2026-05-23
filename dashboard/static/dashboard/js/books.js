@@ -43,6 +43,22 @@
     modal.style.display = 'none';
   }
 
+  function togglePhysicalFields(formatSelectId, selectorClass) {
+    var sel = document.getElementById(formatSelectId);
+    var isPhysical = sel && sel.value === 'Físico';
+    var fields = document.querySelectorAll('.' + selectorClass);
+    fields.forEach(function (f) { f.style.display = isPhysical ? '' : 'none'; });
+  }
+
+  function toggleEditPhysicalFields() {
+    var sel = document.getElementById('eb-format');
+    var isPhysical = sel && sel.value === 'Físico';
+    document.querySelectorAll('#modal-edit-book .physical-only').forEach(function (f) {
+      f.style.display = isPhysical ? '' : 'none';
+    });
+  }
+  window.toggleEditPhysicalFields = toggleEditPhysicalFields;
+
   function showConfirm(item) {
     showOnly(confirmState);
     document.getElementById('hidden-title').value    = item.title;
@@ -64,6 +80,21 @@
 
     document.getElementById('field-pages').value    = item.pages || '';
     document.getElementById('display-language').value = item.language || 'Português';
+
+    // Auto-populate physical fields from API data
+    var pubEl = document.getElementById('field-publisher');
+    if (pubEl) pubEl.value = item.publisher || '';
+    var yrEl = document.getElementById('field-release-year');
+    if (yrEl) {
+      var yr = (item.published_date || '').slice(0, 4);
+      yrEl.value = /^\d{4}$/.test(yr) ? yr : '';
+    }
+    // Reset arrival date (not from API)
+    var arrEl = document.getElementById('field-arrival-date');
+    if (arrEl) arrEl.value = '';
+
+    // Show/hide physical fields based on current format selection
+    togglePhysicalFields('confirm-format', 'physical-only');
   }
 
   function doSearch(q) {
@@ -114,6 +145,20 @@
   };
 
   // ── Add book modal event wiring ────────────────────────────────────────────
+  // Toggle physical-only fields when format changes in confirm/manual states
+  var confirmFormatSel = document.getElementById('confirm-format');
+  if (confirmFormatSel) {
+    confirmFormatSel.addEventListener('change', function () {
+      togglePhysicalFields('confirm-format', 'physical-only');
+    });
+  }
+  var manualFormatSel = document.getElementById('manual-format');
+  if (manualFormatSel) {
+    manualFormatSel.addEventListener('change', function () {
+      togglePhysicalFields('manual-format', 'manual-physical-only');
+    });
+  }
+
   if (btnOpen)       btnOpen.addEventListener('click', openModal);
   if (btnCancel)     btnCancel.addEventListener('click', closeModal);
   if (btnBack)       btnBack.addEventListener('click', function () { showOnly(searchState); });
@@ -178,6 +223,10 @@
         document.getElementById('eb-date').value    = d.date;
         document.getElementById('eb-cover').value   = d.cover;
         document.getElementById('eb-status').value  = d.status || 'lido';
+        document.getElementById('eb-publisher').value    = d.publisher || '';
+        document.getElementById('eb-release-year').value = d.releaseYear || '';
+        document.getElementById('eb-arrival-date').value = d.arrivalDate || '';
+        toggleEditPhysicalFields();
         editModal.style.display = 'flex';
         return;
       }

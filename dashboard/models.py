@@ -43,6 +43,7 @@ class Author(models.Model):
     country = models.CharField(max_length=100, blank=True)
     photo_url = models.URLField(blank=True)
     gender = models.CharField(max_length=2, choices=GENDER_CHOICES, blank=True, default='')
+    prizes = models.JSONField(default=list, blank=True)
 
     class Meta:
         unique_together = ('user', 'name')
@@ -82,6 +83,9 @@ class Book(models.Model):
     book_type = models.CharField(max_length=100, choices=TYPE_CHOICES, default='Ficção')
     cover_url = models.URLField(blank=True)
     isbn = models.CharField(max_length=20, blank=True)
+    arrival_date = models.DateField(null=True, blank=True)
+    release_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    publisher = models.CharField(max_length=200, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='lido')
     created_at = models.DateTimeField(auto_now_add=True)
 

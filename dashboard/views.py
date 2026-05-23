@@ -182,6 +182,7 @@ def book_search(request):
             'language': _LANG_MAP.get(vi.get('language', ''), vi.get('language', 'Português')),
             'cover': vi.get('imageLinks', {}).get('thumbnail', '').replace('http:', 'https:'),
             'isbn': isbn,
+            'published_date': vi.get('publishedDate', ''),
         })
     return JsonResponse({'items': items})
 
@@ -211,11 +212,22 @@ def add_book(request):
             completion_date = datetime.strptime(date_str, '%Y-%m-%d').date()
         except ValueError:
             pass
+    arrival_date_str = request.POST.get('arrival_date', '').strip()
+    arrival_date = None
+    if arrival_date_str:
+        try:
+            arrival_date = datetime.strptime(arrival_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            pass
+    release_year_str = request.POST.get('release_year', '').strip()
+    release_year = int(release_year_str) if release_year_str.isdigit() else None
+    publisher = request.POST.get('publisher', '').strip()
     Book.objects.create(
         user=request.user, title=title, author_name=author_name,
         country=country, completion_date=completion_date, rating=rating,
         pages=pages, format=format_, language=language, book_type=book_type,
         cover_url=cover_url, isbn=isbn, status=status,
+        arrival_date=arrival_date, release_year=release_year, publisher=publisher,
     )
     Author.objects.get_or_create(
         user=request.user, name=author_name,
@@ -252,8 +264,43 @@ def edit_book(request, book_id):
         book.status = status
     date_str = request.POST.get('completion_date', '').strip()
     book.completion_date = date_type.fromisoformat(date_str) if date_str else None
+    arrival_str = request.POST.get('arrival_date', '').strip()
+    book.arrival_date = date_type.fromisoformat(arrival_str) if arrival_str else None
+    release_year_str = request.POST.get('release_year', '').strip()
+    book.release_year = int(release_year_str) if release_year_str.isdigit() else None
+    book.publisher = request.POST.get('publisher', '').strip()
     book.save()
     return redirect('overview')
+
+
+@login_required
+def books_list(request):
+    user_books = Book.objects.filter(user=request.user)
+    books_data = [
+        {
+            'id': b.pk,
+            'title': b.title,
+            'author': b.author_name,
+            'cover': b.cover_url,
+            'rating': b.rating,
+            'pages': b.pages,
+            'format': b.format,
+            'status': b.status,
+            'book_type': b.book_type,
+            'country': b.country,
+            'language': b.language,
+            'completion_date': b.completion_date.strftime('%d/%m/%Y') if b.completion_date else '',
+            'publisher': b.publisher,
+            'release_year': b.release_year or '',
+            'arrival_date': b.arrival_date.strftime('%d/%m/%Y') if b.arrival_date else '',
+        }
+        for b in user_books
+    ]
+    context = {
+        'books_data': books_data,
+        'active_tab': 'livros',
+    }
+    return render(request, 'dashboard/books_list.html', context)
 
 
 @login_required
@@ -297,8 +344,10 @@ def edit_author(request):
     country = request.POST.get('country', '').strip()
     photo_url = request.POST.get('photo_url', '').strip()
     gender = request.POST.get('gender', '').strip()
+    prizes_raw = request.POST.get('prizes', '').strip()
+    prizes = [p.strip() for p in prizes_raw.split(',') if p.strip()] if prizes_raw else []
     Author.objects.filter(user=request.user, name=name).update(
-        country=country, photo_url=photo_url, gender=gender,
+        country=country, photo_url=photo_url, gender=gender, prizes=prizes,
     )
     return redirect('authors')
 
@@ -394,6 +443,37 @@ def delete_wishlist(request, wishlist_id):
     return redirect('wishlist')
 
 
+@login_required
+def wishlist_items_json(request, wishlist_id):
+    """Cache-only JSON endpoint for fast tab switching. Never triggers scraping."""
+    try:
+        wishlist_obj = Wishlist.objects.get(user=request.user, slug=wishlist_id)
+    except Wishlist.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Not found'}, status=404)
+
+    cache_file = BASE_DIR / '.tmp' / f'wishlist_cache_{wishlist_obj.pk}.json'
+    if cache_file.exists():
+        try:
+            with open(cache_file, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except Exception:
+            data = {'items': [], 'error': 'Erro ao ler cache'}
+    else:
+        data = {'items': [], 'error': None}
+
+    targets = {t.asin: t.target_price for t in WishlistTarget.objects.filter(user=request.user)}
+    items = data.get('items', [])
+    for item in items:
+        item['target_price'] = targets.get(item.get('asin', '')) or None
+
+    return JsonResponse({
+        'ok': True,
+        'items': items,
+        'count': len(items),
+        'error': data.get('error'),
+    })
+
+
 @csrf_exempt
 @login_required
 @require_POST
@@ -415,6 +495,84 @@ def set_wishlist_target(request):
         return JsonResponse({'ok': True})
     except (ValueError, TypeError) as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)
+
+
+@csrf_exempt
+@login_required
+@require_POST
+def refresh_wishlist(request, wishlist_id):
+    """Refresh a specific wishlist and return updated items."""
+    try:
+        wishlist = Wishlist.objects.get(user=request.user, slug=wishlist_id)
+        # Force refresh from Amazon
+        data = fetch_and_cache_wishlist(wishlist_id=str(wishlist.pk), url=wishlist.url, force=True)
+        
+        if data.get('error'):
+            return JsonResponse({'ok': False, 'error': data['error']}, status=400)
+        
+        # Enrich items with target prices
+        targets = {t.asin: t.target_price for t in WishlistTarget.objects.filter(user=request.user)}
+        items = data['items']
+        for item in items:
+            item['target_price'] = targets.get(item['asin']) or None
+        
+        return JsonResponse({
+            'ok': True,
+            'items': items,
+            'count': len(items),
+        })
+    except Wishlist.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Wishlist not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'ok': False, 'error': str(e)}, status=500)
+
+
+@csrf_exempt
+@login_required
+@require_POST
+def refresh_all_wishlists(request, wishlist_id):
+    """Refresh all wishlists and return updated data for the active wishlist."""
+    try:
+        # Get all wishlists for the user
+        all_wishlists = list(Wishlist.objects.filter(user=request.user))
+        
+        # Get the active wishlist
+        active_wishlist = Wishlist.objects.get(user=request.user, slug=wishlist_id)
+        
+        # Refresh all wishlists
+        errors = []
+        for wl in all_wishlists:
+            try:
+                fetch_and_cache_wishlist(wishlist_id=str(wl.pk), url=wl.url, force=True)
+            except Exception as e:
+                errors.append(f'{wl.name}: {str(e)}')
+        
+        # Get the active wishlist's updated data
+        active_data = fetch_and_cache_wishlist(wishlist_id=str(active_wishlist.pk), url=active_wishlist.url, force=False)
+        
+        if active_data.get('error'):
+            return JsonResponse({'ok': False, 'error': active_data['error']}, status=400)
+        
+        # Enrich items with target prices
+        targets = {t.asin: t.target_price for t in WishlistTarget.objects.filter(user=request.user)}
+        items = active_data['items']
+        for item in items:
+            item['target_price'] = targets.get(item['asin']) or None
+        
+        # Get badge counts for all wishlists
+        badge_counts = {}
+        for wl in all_wishlists:
+            badge_counts[wl.slug] = _count_below_target(wl.pk, request.user)
+        
+        return JsonResponse({
+            'ok': True,
+            'items': items,
+            'count': len(items),
+            'badge_counts': badge_counts,
+            'errors': errors,
+        })
+    except Wishlist.DoesNotExist:
+        return JsonResponse({'ok': False, 'error': 'Wishlist not found'}, status=404)
 
 
 # ── Superuser config panel ────────────────────────────────────────────────────

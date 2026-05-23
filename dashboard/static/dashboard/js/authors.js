@@ -40,7 +40,7 @@
       + '</div>'
       + '<div class="author-card-actions">'
       + '<button class="btn-add-book-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" title="Adicionar livro deste autor">+</button>'
-      + '<button class="btn-edit-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" data-photo="' + escapeHtml(author.photo || '') + '" data-gender="' + escapeHtml(author.gender || '') + '" title="Editar autor">&#9998;</button>'
+      + '<button class="btn-edit-author" data-name="' + escapeHtml(author.name) + '" data-country="' + escapeHtml(author.country || '') + '" data-photo="' + escapeHtml(author.photo || '') + '" data-gender="' + escapeHtml(author.gender || '') + '" data-prizes="' + escapeHtml((author.prizes || []).join(',')) + '" title="Editar autor">&#9998;</button>'
       + '</div>'
       + '</div>'
       + '<div class="author-stats">'
@@ -48,6 +48,9 @@
       + '<div class="stat-row"><span>Páginas Totais</span><span class="stat-highlight">' + pagesFormatted + '</span></div>'
       + '<div class="stat-row"><span>Nota Média</span><span class="stat-highlight" style="color:#eab308">★ ' + author.avg_rating + '</span></div>'
       + '</div>'
+      + (author.prizes && author.prizes.length
+          ? '<div class="author-prizes">' + author.prizes.map(function (p) { return '<span class="prize-badge">' + escapeHtml(p) + '</span>'; }).join('') + '</div>'
+          : '')
       + '</div>';
   }
 
@@ -107,6 +110,17 @@
     document.getElementById('modal-avg-rating').textContent = '★ ' + author.avg_rating;
     document.getElementById('modal-books-title').textContent = 'Obras de ' + author.name;
 
+    var prizesEl = document.getElementById('modal-author-prizes');
+    if (prizesEl) {
+      if (author.prizes && author.prizes.length) {
+        prizesEl.innerHTML = author.prizes.map(function (p) { return '<span class="prize-badge">' + escapeHtml(p) + '</span>'; }).join('');
+        prizesEl.style.display = '';
+      } else {
+        prizesEl.innerHTML = '';
+        prizesEl.style.display = 'none';
+      }
+    }
+
     // Books list
     var booksList = document.getElementById('modal-books-list');
     booksList.innerHTML = books.map(function (book) {
@@ -164,6 +178,11 @@
     document.getElementById('edit-author-photo').value = btn.dataset.photo || '';
     document.getElementById('edit-author-country').value = btn.dataset.country || '';
     document.getElementById('edit-author-gender').value = btn.dataset.gender || '';
+    var prizesInput = document.getElementById('edit-author-prizes');
+    if (prizesInput) {
+      var rawPrizes = btn.dataset.prizes || '';
+      prizesInput.value = rawPrizes ? rawPrizes.split(',').map(function (p) { return p.trim(); }).filter(Boolean).join(', ') : '';
+    }
     editAuthorModal.style.display = 'flex';
   });
 

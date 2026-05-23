@@ -2,6 +2,11 @@
 {% load static %}
 
 {% block content %}
+<style>
+  .prize-badge { display:inline-block; padding:2px 8px; border-radius:10px; background:rgba(234,179,8,.15); color:#eab308; border:1px solid rgba(234,179,8,.4); font-size:0.72rem; font-weight:600; white-space:nowrap; }
+  .author-prizes { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; justify-content:center; }
+  .modal-author-prizes { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; justify-content:center; }
+</style>
 
 <div class="authors-tab-wrapper">
 
@@ -54,6 +59,7 @@
         <div><strong id="modal-books-count"></strong><br>Livros</div>
         <div><strong id="modal-avg-rating"></strong><br>Média</div>
       </div>
+      <div id="modal-author-prizes" class="modal-author-prizes" style="display:none"></div>
     </div>
     <div class="modal-right">
       <h3 id="modal-books-title"></h3>
@@ -90,6 +96,10 @@
       <div class="modal-field">
         <label for="edit-author-photo">URL da Foto</label>
         <input type="url" id="edit-author-photo" name="photo_url" placeholder="https://..." autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label for="edit-author-prizes">Prêmios (separados por vírgula)</label>
+        <input type="text" id="edit-author-prizes" name="prizes" placeholder="ex: Nobel de Literatura, Prêmio Camões" autocomplete="off">
       </div>
       <div class="modal-actions">
         <button type="button" id="btn-cancel-edit-author" class="btn-modal-cancel">Cancelar</button>

@@ -1,0 +1,119 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+  .books-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .books-filter-group { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .books-filter-label { font-size:0.8rem; color:#64748b; white-space:nowrap; }
+  .books-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:20px; }
+  .book-card { background:#1e293b; border:1px solid #334155; border-radius:10px; overflow:hidden; cursor:pointer; transition:transform .15s,box-shadow .15s,border-color .15s; display:flex; flex-direction:column; }
+  .book-card:hover { transform:translateY(-4px); box-shadow:0 8px 24px rgba(0,0,0,.4); border-color:#3b82f6; }
+  .book-card-cover { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:#0f172a; }
+  .book-card-cover-placeholder { width:100%; aspect-ratio:2/3; background:#0f172a; display:flex; align-items:center; justify-content:center; padding:12px; text-align:center; font-size:0.72rem; font-weight:600; color:#475569; word-break:break-word; hyphens:auto; line-height:1.3; }
+  .book-card-body { padding:10px; flex:1; display:flex; flex-direction:column; gap:4px; }
+  .book-card-title { font-size:0.82rem; font-weight:600; color:#f1f5f9; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .book-card-author { font-size:0.73rem; color:#94a3b8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .book-card-meta { display:flex; align-items:center; gap:6px; margin-top:auto; padding-top:6px; flex-wrap:wrap; }
+  .book-card-rating { font-size:0.75rem; color:#eab308; font-weight:600; }
+  .book-badge { font-size:0.62rem; padding:1px 6px; border-radius:8px; font-weight:600; white-space:nowrap; }
+  .badge-lido { background:rgba(74,222,128,.12); color:#4ade80; border:1px solid rgba(74,222,128,.3); }
+  .badge-lendo { background:rgba(96,165,250,.12); color:#60a5fa; border:1px solid rgba(96,165,250,.3); }
+  .badge-quero_ler { background:rgba(245,158,11,.12); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+  .badge-format { background:rgba(148,163,184,.08); color:#94a3b8; border:1px solid #334155; }
+  .books-empty { grid-column:1/-1; text-align:center; color:#64748b; padding:60px 0; font-size:0.9rem; }
+
+  /* Detail modal */
+  .book-detail-overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); display:flex; align-items:center; justify-content:center; z-index:1000; }
+  .book-detail-box { background:#18181b; border:1px solid #27272a; border-radius:16px; width:580px; max-width:96vw; max-height:90vh; overflow-y:auto; display:flex; flex-direction:column; }
+  .book-detail-header { display:flex; gap:20px; padding:28px 28px 20px; border-bottom:1px solid #27272a; }
+  .book-detail-cover { width:100px; height:150px; object-fit:cover; border-radius:6px; flex-shrink:0; box-shadow:0 4px 16px rgba(0,0,0,.5); }
+  .book-detail-cover-placeholder { width:100px; height:150px; background:#27272a; border-radius:6px; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:#52525b; }
+  .book-detail-title-section { display:flex; flex-direction:column; justify-content:center; gap:6px; }
+  .book-detail-title { font-size:1.15rem; font-weight:700; color:#f1f5f9; line-height:1.3; }
+  .book-detail-author { font-size:0.9rem; color:#94a3b8; }
+  .book-detail-rating { font-size:1rem; color:#eab308; font-weight:700; margin-top:4px; }
+  .book-detail-badges { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .book-detail-body { padding:20px 28px 28px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .book-detail-field { display:flex; flex-direction:column; gap:3px; }
+  .book-detail-field.full { grid-column:1/-1; }
+  .book-detail-field-label { font-size:0.72rem; color:#71717a; text-transform:uppercase; letter-spacing:.04em; }
+  .book-detail-field-value { font-size:0.88rem; color:#e2e8f0; }
+  .book-detail-close { position:sticky; top:12px; align-self:flex-end; margin:12px 12px 0 0; background:transparent; border:none; color:#71717a; cursor:pointer; padding:4px; border-radius:6px; transition:color .15s; z-index:1; }
+  .book-detail-close:hover { color:#f1f5f9; }
+  .book-detail-close-row { display:flex; justify-content:flex-end; padding:8px 12px 0; }
+</style>
+
+<!-- Controls -->
+<div class="books-controls">
+  <div class="books-filter-group">
+    <span class="books-filter-label">Status:</span>
+    <select id="filter-status" class="sort-select">
+      <option value="todos">Todos</option>
+      <option value="lido">Lidos</option>
+      <option value="lendo">Lendo</option>
+      <option value="quero_ler">Quero Ler</option>
+    </select>
+    <span class="books-filter-label">Formato:</span>
+    <select id="filter-format" class="sort-select">
+      <option value="todos">Todos</option>
+      <option value="Físico">Físico</option>
+      <option value="Ebook">Ebook</option>
+      <option value="Audiobook">Audiobook</option>
+    </select>
+    <span class="books-filter-label">Tipo:</span>
+    <select id="filter-type" class="sort-select">
+      <option value="todos">Todos</option>
+      <option value="Ficção">Ficção</option>
+      <option value="Não-Ficção">Não-Ficção</option>
+      <option value="Filosofia">Filosofia</option>
+      <option value="Técnico">Técnico</option>
+      <option value="Outro">Outro</option>
+    </select>
+  </div>
+  <div class="books-filter-group">
+    <span class="books-filter-label">Ordenar:</span>
+    <select id="sort-books" class="sort-select">
+      <option value="date-desc">Data Recente</option>
+      <option value="date-asc">Data Antiga</option>
+      <option value="rating-desc">Melhor Nota</option>
+      <option value="rating-asc">Pior Nota</option>
+      <option value="alpha">A → Z</option>
+      <option value="alpha-desc">Z → A</option>
+      <option value="pages-desc">Mais Páginas</option>
+    </select>
+  </div>
+</div>
+
+<!-- Books Grid -->
+<section id="books-grid" class="books-grid">
+  <!-- Populated by books_list.js -->
+</section>
+
+<!-- Book Detail Modal -->
+<div id="book-detail-overlay" class="book-detail-overlay" style="display:none" onclick="closeBookDetail(event)">
+  <div class="book-detail-box" onclick="event.stopPropagation()">
+    <div class="book-detail-close-row">
+      <button class="book-detail-close" onclick="closeBookDetail()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="book-detail-header">
+      <div id="detail-cover-wrap"></div>
+      <div class="book-detail-title-section">
+        <div class="book-detail-title" id="detail-title"></div>
+        <div class="book-detail-author" id="detail-author"></div>
+        <div class="book-detail-rating" id="detail-rating"></div>
+        <div class="book-detail-badges" id="detail-badges"></div>
+      </div>
+    </div>
+    <div class="book-detail-body" id="detail-body"></div>
+  </div>
+</div>
+
+{{ books_data|json_script:"books-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'dashboard/js/books_list.js' %}"></script>
+{% endblock %}

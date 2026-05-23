@@ -48,7 +48,7 @@
           </div>
           <div class="book-form-field">
             <label>Formato</label>
-            <select name="format">
+            <select name="format" id="confirm-format">
               <option value="Físico">Físico</option>
               <option value="Ebook">Ebook</option>
               <option value="Audiobook">Audiobook</option>
@@ -85,9 +85,21 @@
               <option value="quero_ler">Quero Ler</option>
             </select>
           </div>
-          <div class="book-form-field book-form-field--full">
+          <div class="book-form-field">
             <label>Data de conclusão</label>
             <input type="date" name="completion_date">
+          </div>
+          <div class="book-form-field">
+            <label>Editora</label>
+            <input type="text" name="publisher" id="field-publisher" placeholder="ex: Companhia das Letras" autocomplete="off">
+          </div>
+          <div class="book-form-field">
+            <label>Ano de lançamento</label>
+            <input type="number" name="release_year" id="field-release-year" min="1000" max="2099" placeholder="ex: 1984">
+          </div>
+          <div class="book-form-field physical-only" style="display:none">
+            <label>Data de chegada na coleção</label>
+            <input type="date" name="arrival_date" id="field-arrival-date">
           </div>
         </div>
         <div class="modal-actions">
@@ -138,7 +150,7 @@
           </div>
           <div class="book-form-field">
             <label>Formato</label>
-            <select name="format">
+            <select name="format" id="manual-format">
               <option value="Físico">Físico</option>
               <option value="Ebook">Ebook</option>
               <option value="Audiobook">Audiobook</option>
@@ -177,6 +189,18 @@
           <div class="book-form-field">
             <label>URL da capa (opcional)</label>
             <input type="text" name="cover_url" placeholder="https://...">
+          </div>
+          <div class="book-form-field">
+            <label>Editora</label>
+            <input type="text" name="publisher" id="manual-field-publisher" placeholder="ex: Companhia das Letras" autocomplete="off">
+          </div>
+          <div class="book-form-field">
+            <label>Ano de lançamento</label>
+            <input type="number" name="release_year" id="manual-field-release-year" min="1000" max="2099" placeholder="ex: 1984">
+          </div>
+          <div class="book-form-field manual-physical-only" style="display:none">
+            <label>Data de chegada na coleção</label>
+            <input type="date" name="arrival_date" id="manual-field-arrival-date">
           </div>
         </div>
         <div class="modal-actions">

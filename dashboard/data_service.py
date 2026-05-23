@@ -45,7 +45,7 @@ def get_dashboard_data(user=None) -> dict:
             for b in Book.objects.filter(user=user, status='lido')
         ]
         authors_meta = [
-            {'Nome': a.name, 'Pais': a.country, 'Url_foto': a.photo_url, 'Genero': a.gender}
+            {'Nome': a.name, 'Pais': a.country, 'Url_foto': a.photo_url, 'Genero': a.gender, 'Premios': a.prizes}
             for a in Author.objects.filter(user=user)
         ]
     else:
