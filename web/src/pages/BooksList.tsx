@@ -1,0 +1,108 @@
+import { useMemo, useState } from 'react';
+import { useLibrary } from '../lib/LibraryContext';
+import { getBookTypes } from '../lib/aggregations';
+import { STATUS_LABELS, stars } from '../lib/format';
+import { FORMAT_CHOICES, type Book } from '../lib/types';
+import BookDetailModal from '../components/BookDetailModal';
+
+type Sort = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc' | 'alpha' | 'alpha-desc' | 'pages-desc';
+
+export default function BooksList() {
+  const { books, loading, error } = useLibrary();
+  const [status, setStatus] = useState('todos');
+  const [format, setFormat] = useState('todos');
+  const [type, setType] = useState('todos');
+  const [sort, setSort] = useState<Sort>('date-desc');
+  const [selected, setSelected] = useState<Book | null>(null);
+
+  const types = useMemo(() => getBookTypes(books), [books]);
+
+  const visible = useMemo(() => {
+    const list = books.filter(
+      (b) =>
+        (status === 'todos' || b.status === status) &&
+        (format === 'todos' || b.format === format) &&
+        (type === 'todos' || b.book_type === type),
+    );
+    const cmp: Record<Sort, (a: Book, b: Book) => number> = {
+      'date-desc': (a, b) => (b.completion_date ?? '').localeCompare(a.completion_date ?? ''),
+      'date-asc': (a, b) => (a.completion_date ?? '').localeCompare(b.completion_date ?? ''),
+      'rating-desc': (a, b) => b.rating - a.rating,
+      'rating-asc': (a, b) => a.rating - b.rating,
+      'alpha': (a, b) => a.title.localeCompare(b.title),
+      'alpha-desc': (a, b) => b.title.localeCompare(a.title),
+      'pages-desc': (a, b) => b.pages - a.pages,
+    };
+    return [...list].sort(cmp[sort]);
+  }, [books, status, format, type, sort]);
+
+  if (loading) return <div className="loading">Carregando…</div>;
+  if (error) return <div className="auth-error">{error}</div>;
+
+  return (
+    <div className="authors-tab-wrapper">
+      <div className="authors-controls">
+        <div className="control-group">
+          <label>Status</label>
+          <select className="sort-select" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="todos">Todos</option>
+            {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </div>
+        <div className="control-group">
+          <label>Formato</label>
+          <select className="sort-select" value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="todos">Todos</option>
+            {FORMAT_CHOICES.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        </div>
+        <div className="control-group">
+          <label>Tipo</label>
+          <select className="sort-select" value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="todos">Todos</option>
+            {types.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="control-group">
+          <label>Ordenar</label>
+          <select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="date-desc">Data (recente)</option>
+            <option value="date-asc">Data (antiga)</option>
+            <option value="rating-desc">Nota (maior)</option>
+            <option value="rating-asc">Nota (menor)</option>
+            <option value="alpha">A-Z</option>
+            <option value="alpha-desc">Z-A</option>
+            <option value="pages-desc">Páginas</option>
+          </select>
+        </div>
+        <div className="my-books-count">{visible.length} livros</div>
+      </div>
+
+      <div className="authors-grid">
+        {visible.map((b) => (
+          <div key={b.id} className="author-card" onClick={() => setSelected(b)} style={{ cursor: 'pointer' }}>
+            <div className="author-header">
+              {b.cover_url ? (
+                <img className="author-avatar" src={b.cover_url} alt={b.title} />
+              ) : (
+                <div className="author-avatar-placeholder">{b.title.slice(0, 1)}</div>
+              )}
+              <div className="author-title-group">
+                <div className="author-name">{b.title}</div>
+                <div className="author-country">{b.author_name}</div>
+              </div>
+            </div>
+            <div className="author-stats">
+              <div className="stat-row"><span>{stars(b.rating)}</span><span className="stat-highlight">{b.rating || '—'}</span></div>
+              <div className="stat-row"><span>Status</span><span>{STATUS_LABELS[b.status]}</span></div>
+              <div className="stat-row"><span>Formato</span><span>{b.format}</span></div>
+              <div className="stat-row"><span>Páginas</span><span>{b.pages || '—'}</span></div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {selected && <BookDetailModal book={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}

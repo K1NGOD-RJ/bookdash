@@ -1,0 +1,14 @@
+# Netlify config for the BookDash SPA (lives in web/).
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = "web/dist"
+
+# SPA fallback: every path renders index.html so react-router can handle routing.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the Netlify dashboard
+# (Site settings → Environment variables), not here.

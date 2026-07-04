@@ -4,6 +4,10 @@
 # Cache & temp files
 .tmp/
 
+# Migration backup — contains users' personal reading data; keep local only
+backup/
+prod_db.sqlite3
+
 # Python
 __pycache__/
 *.py[cod]
