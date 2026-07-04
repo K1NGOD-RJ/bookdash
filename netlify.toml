@@ -2,7 +2,8 @@
 [build]
   base = "web"
   command = "npm run build"
-  publish = "web/dist"
+  # publish is relative to `base`, so this resolves to web/dist
+  publish = "dist"
 
 # SPA fallback: every path renders index.html so react-router can handle routing.
 [[redirects]]
