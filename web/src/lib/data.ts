@@ -21,7 +21,15 @@ export async function fetchAuthors(): Promise<Author[]> {
 }
 
 export async function addBook(input: BookInput): Promise<Book> {
-  const { data, error } = await supabase.from('books').insert(input).select().single();
+  // RLS requires user_id = auth.uid() on insert; the column has no default,
+  // so we must set it explicitly to the current user.
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error('Sessão expirada. Entre novamente.');
+  const { data, error } = await supabase
+    .from('books')
+    .insert({ ...input, user_id: auth.user.id })
+    .select()
+    .single();
   if (error) throw error;
   return data as Book;
 }

@@ -4,7 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import { computeAuthorsData, getBookTypes, groupBooksByAuthor, type AuthorDatum } from '../lib/aggregations';
 import { upsertAuthor } from '../lib/data';
 import { GENDER_CHOICES, type Gender } from '../lib/types';
-import { stars } from '../lib/format';
+import { errMsg, stars } from '../lib/format';
+import CountrySelect from '../components/CountrySelect';
 
 type Sort = 'rating' | 'books' | 'alpha' | 'country';
 
@@ -76,9 +77,11 @@ export default function Authors() {
               <div className="stat-row"><span>Páginas</span><span>{a.pages}</span></div>
               {a.prizes.length > 0 && <div className="stat-row"><span>Prêmios</span><span>{a.prizes.length}</span></div>}
             </div>
-            <div className="author-card-actions">
-              <button type="button" className="btn-edit-author" onClick={() => setEditing(a)}>Editar</button>
-            </div>
+            <button type="button" className="btn-edit-author" title="Editar autor" onClick={() => setEditing(a)}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </button>
           </div>
         ))}
       </div>
@@ -149,7 +152,7 @@ function EditAuthorModal({
       });
       await onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errMsg(e));
       setBusy(false);
     }
   }
@@ -160,7 +163,7 @@ function EditAuthorModal({
         <button type="button" className="modal-close" onClick={onClose}>×</button>
         <h2>Editar {author.name}</h2>
         {err && <div className="auth-error">{err}</div>}
-        <div className="modal-field"><label>País</label><input value={country} onChange={(e) => setCountry(e.target.value)} /></div>
+        <div className="modal-field"><label>País</label><CountrySelect value={country} onChange={setCountry} /></div>
         <div className="modal-field"><label>Gênero</label>
           <select value={gender} onChange={(e) => setGender(e.target.value as Gender)}>
             {GENDER_CHOICES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}

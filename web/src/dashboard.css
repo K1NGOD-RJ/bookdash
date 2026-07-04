@@ -2,6 +2,9 @@
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
 
 body, html { width: 100vw; height: 100vh; background-color: #0f0f13; color: #e5e5e5; overflow: hidden; text-align: left; }
+/* SPA root sits between <body> and .dashboard-container; give it full height so
+   .main-content becomes the scroll area instead of content being clipped. */
+#root { height: 100vh; }
 .dashboard-container { display: flex; height: 100%; width: 100%; }
 
 /* --- SIDEBAR --- */
@@ -13,6 +16,14 @@ nav a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; text-
 nav a:hover { color: #fff; }
 nav a.active { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
 nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; height: 80%; width: 3px; background-color: #ef4444; border-radius: 0 4px 4px 0; }
+
+/* Collapsible sidebar */
+.sidebar { transition: width 0.2s ease, padding 0.2s ease; overflow: hidden; }
+.sidebar.collapsed { width: 52px; padding: 16px 0; }
+.sidebar.collapsed .logo, .sidebar.collapsed nav { display: none; }
+.btn-sidebar-toggle { background: #27272a; border: 1px solid #3f3f46; color: #d4d4d8; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; line-height: 1; align-self: flex-end; margin: 0 18px 16px; flex-shrink: 0; }
+.btn-sidebar-toggle:hover { background: #3f3f46; color: #fff; }
+.sidebar.collapsed .btn-sidebar-toggle { align-self: center; margin: 0 auto; }
 
 /* --- CONTEÚDO PRINCIPAL --- */
 .main-content { flex: 1; padding: 32px 40px; overflow-y: auto; position: relative; }
@@ -512,9 +523,48 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
 /* --- EDIT AUTHOR BUTTON ON CARD --- */
 .author-card { position: relative; }
 .author-card-actions { display:flex; gap:4px; margin-left:auto; }
-.btn-edit-author, .btn-add-book-author { background: none; border: none; color: #52525b; cursor: pointer; font-size: 1rem; padding: 4px 6px; border-radius: 4px; opacity: 0; transition: opacity 0.15s; }
-.author-card:hover .btn-edit-author, .author-card:hover .btn-add-book-author { opacity: 1; }
-.btn-edit-author:hover { color: #a1a1aa; }
+.author-card-actions { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.btn-edit-author { position: absolute; top: 12px; right: 12px; background: #27272a; border: 1px solid #3f3f46; color: #a1a1aa; cursor: pointer; width: 30px; height: 30px; padding: 0; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s; z-index: 2; }
+.btn-edit-author:hover { background: #3f3f46; color: #fff; }
+.btn-add-book-author { background: none; border: none; color: #52525b; cursor: pointer; font-size: 1rem; padding: 4px 6px; border-radius: 4px; opacity: 0; transition: opacity 0.15s; }
+.author-card:hover .btn-add-book-author { opacity: 1; }
 .btn-add-book-author { font-size: 1.2rem; font-weight: 700; color: #3b82f6; }
 .btn-add-book-author:hover { color: #60a5fa; }
 .author-gender-badge { display:inline-block; font-size:0.68rem; color:#94a3b8; background:#1e293b; border:1px solid #334155; border-radius:10px; padding:1px 7px; margin-top:2px; }
+
+/* --- BOOKSHELF (Estante) --- ported from the original bookshelf template --- */
+.shelf-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.shelf-counts { display:flex; gap:16px; }
+.shelf-badge { display:flex; align-items:center; gap:6px; font-size:0.85rem; color:#94a3b8; }
+.shelf-badge strong { color:#f1f5f9; font-size:1rem; }
+.shelf-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:28px; flex-wrap:wrap; }
+.shelf-filter-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.shelf-sort-wrap { display:flex; align-items:center; gap:8px; }
+.shelf-sort-label { font-size:0.8rem; color:#64748b; white-space:nowrap; }
+.shelf-sort-select { font-size:0.8rem; padding:5px 10px; }
+.shelf-tab { padding:6px 16px; border-radius:20px; border:1px solid #334155; background:transparent; color:#94a3b8; cursor:pointer; font-size:0.85rem; transition:all .15s; }
+.shelf-tab:hover, .shelf-tab.active { background:#3b82f6; border-color:#3b82f6; color:#fff; }
+.shelf-section { margin-bottom:40px; }
+.shelf-section-title { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8; margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid #8B6914; }
+.bookshelf-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:12px; padding:16px 12px 28px; background:#1e293b; border-radius:4px; min-height:160px; position:relative; }
+.bookshelf-grid::after { content:''; position:absolute; bottom:0; left:0; right:0; height:16px; background:linear-gradient(to bottom,#8B6914,#5a3e0a); border-radius:0 0 4px 4px; pointer-events:none; }
+.book-spine { display:flex; flex-direction:column; align-items:center; cursor:pointer; position:relative; }
+.book-cover-wrap { width:72px; height:108px; border-radius:2px 4px 4px 2px; overflow:hidden; box-shadow:-3px 3px 8px rgba(0,0,0,.5),inset -2px 0 4px rgba(0,0,0,.2); transition:transform .15s,box-shadow .15s; position:relative; flex-shrink:0; }
+.book-spine:hover .book-cover-wrap { transform:translateY(-6px) scale(1.04); box-shadow:-3px 8px 16px rgba(0,0,0,.6); }
+.book-cover-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+.book-cover-wrap .book-cover-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:6px; text-align:center; font-size:0.6rem; font-weight:600; line-height:1.2; word-break:break-word; hyphens:auto; color:rgba(255,255,255,.9); background:transparent; }
+.book-spine-label { margin-top:6px; font-size:0.62rem; color:#94a3b8; text-align:center; max-width:80px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.book-tooltip { display:none; position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); background:#1e293b; border:1px solid #334155; border-radius:6px; padding:8px 10px; min-width:140px; max-width:180px; z-index:10; pointer-events:none; }
+.book-spine:hover .book-tooltip { display:block; }
+.book-tooltip-title { font-size:0.78rem; font-weight:600; color:#f1f5f9; margin-bottom:2px; word-break:break-word; }
+.book-tooltip-author { font-size:0.7rem; color:#94a3b8; }
+.book-tooltip-meta { font-size:0.68rem; color:#64748b; margin-top:4px; }
+.book-status-form { margin-top:4px; }
+.btn-status-toggle { font-size:0.6rem; padding:2px 6px; border-radius:10px; border:1px solid #334155; background:transparent; cursor:pointer; transition:all .15s; white-space:nowrap; }
+.btn-status-toggle.lido { color:#4ade80; border-color:#4ade80; }
+.btn-status-toggle.lido:hover { background:#4ade80; color:#0f172a; }
+.btn-status-toggle.lendo { color:#60a5fa; border-color:#60a5fa; }
+.btn-status-toggle.lendo:hover { background:#60a5fa; color:#0f172a; }
+.btn-status-toggle.quero_ler { color:#f59e0b; border-color:#f59e0b; }
+.btn-status-toggle.quero_ler:hover { background:#f59e0b; color:#0f172a; }
+.empty-shelf { grid-column:1/-1; text-align:center; color:#64748b; font-size:0.85rem; padding:32px 0; }

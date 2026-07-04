@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { addBook } from '../lib/data';
+import { errMsg } from '../lib/format';
+import CountrySelect from './CountrySelect';
 import { searchGoogleBooks, type GBResult } from '../lib/googleBooks';
 import {
   FORMAT_CHOICES, STATUS_CHOICES, TYPE_CHOICES,
@@ -57,7 +59,7 @@ export default function AddBookModal({
       await addBook(form);
       await onSaved();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errMsg(e));
       setBusy(false);
     }
   }
@@ -98,7 +100,7 @@ export default function AddBookModal({
             <div className="book-form-field"><label>Autor</label>
               <input value={form.author_name} onChange={(e) => set('author_name', e.target.value)} /></div>
             <div className="book-form-field"><label>País</label>
-              <input value={form.country} onChange={(e) => set('country', e.target.value)} /></div>
+              <CountrySelect value={form.country} onChange={(v) => set('country', v)} /></div>
             <div className="book-form-field"><label>Formato</label>
               <select value={form.format} onChange={(e) => set('format', e.target.value as BookFormat)}>
                 {FORMAT_CHOICES.map((f) => <option key={f} value={f}>{f}</option>)}</select></div>

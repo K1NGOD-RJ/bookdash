@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { Book } from '../lib/types';
 import { STATUS_LABELS, formatDate, stars } from '../lib/format';
 
-export default function BookDetailModal({ book, onClose }: { book: Book; onClose: () => void }) {
+export default function BookDetailModal({ book, onClose, onEdit }: { book: Book; onClose: () => void; onEdit?: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -37,6 +37,11 @@ export default function BookDetailModal({ book, onClose }: { book: Book; onClose
             <div>Concluído: {formatDate(book.completion_date)}</div>
             {book.isbn && <div>ISBN: {book.isbn}</div>}
           </div>
+          {onEdit && (
+            <div className="modal-actions" style={{ marginTop: 16 }}>
+              <button type="button" className="btn-modal-confirm" onClick={onEdit}>Editar</button>
+            </div>
+          )}
         </div>
       </div>
     </div>

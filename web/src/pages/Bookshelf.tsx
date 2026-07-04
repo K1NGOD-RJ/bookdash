@@ -1,19 +1,33 @@
 import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/LibraryContext';
 import { setBookStatus } from '../lib/data';
-import { STATUS_CHOICES, type Book, type BookStatus } from '../lib/types';
+import { type Book, type BookStatus } from '../lib/types';
 import BookDetailModal from '../components/BookDetailModal';
+import EditBookModal from '../components/EditBookModal';
+import AddBookModal from '../components/AddBookModal';
 
-const SECTIONS: { status: BookStatus; label: string }[] = [
-  { status: 'lido', label: 'Lidos' },
-  { status: 'lendo', label: 'Lendo' },
-  { status: 'quero_ler', label: 'Quero Ler' },
+const SECTIONS: { status: BookStatus; label: string; btnLabel: string }[] = [
+  { status: 'lido', label: 'Lidos', btnLabel: 'Lido ✓' },
+  { status: 'lendo', label: 'Lendo', btnLabel: 'Lendo…' },
+  { status: 'quero_ler', label: 'Quero Ler', btnLabel: 'A Ler' },
 ];
+
+type Sort = 'default' | 'alpha' | 'alpha-desc' | 'rating-desc' | 'rating-asc' | 'date-desc' | 'date-asc' | 'pages-desc' | 'pages-asc';
+
+// Stable pseudo-random hue per book id, for the cover-wrap backing colour.
+function hue(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return h;
+}
 
 export default function Bookshelf() {
   const { books, loading, error, reload } = useLibrary();
-  const [format, setFormat] = useState('Todos');
+  const [format, setFormat] = useState('todos');
+  const [sort, setSort] = useState<Sort>('default');
   const [selected, setSelected] = useState<Book | null>(null);
+  const [editing, setEditing] = useState<Book | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const counts = useMemo(() => {
     const c = { total: books.length, lido: 0, lendo: 0, quero_ler: 0 } as Record<string, number>;
@@ -21,15 +35,25 @@ export default function Bookshelf() {
     return c;
   }, [books]);
 
-  const filtered = useMemo(
-    () => books.filter((b) => format === 'Todos' || b.format === format),
-    [books, format],
-  );
+  const sortFn = useMemo(() => {
+    const cmp: Record<Sort, (a: Book, b: Book) => number> = {
+      'default': () => 0,
+      'alpha': (a, b) => a.title.localeCompare(b.title),
+      'alpha-desc': (a, b) => b.title.localeCompare(a.title),
+      'rating-desc': (a, b) => b.rating - a.rating,
+      'rating-asc': (a, b) => a.rating - b.rating,
+      'date-desc': (a, b) => (b.completion_date ?? '').localeCompare(a.completion_date ?? ''),
+      'date-asc': (a, b) => (a.completion_date ?? '').localeCompare(b.completion_date ?? ''),
+      'pages-desc': (a, b) => b.pages - a.pages,
+      'pages-asc': (a, b) => a.pages - b.pages,
+    };
+    return cmp[sort];
+  }, [sort]);
 
   async function cycleStatus(b: Book) {
-    const order: BookStatus[] = ['quero_ler', 'lendo', 'lido'];
-    const next = order[(order.indexOf(b.status) + 1) % order.length];
-    await setBookStatus(b.id, next);
+    // lido → quero_ler → lendo → lido (matches the original shelf toggle)
+    const next: Record<BookStatus, BookStatus> = { lido: 'quero_ler', quero_ler: 'lendo', lendo: 'lido' };
+    await setBookStatus(b.id, next[b.status]);
     await reload();
   }
 
@@ -37,48 +61,83 @@ export default function Bookshelf() {
   if (error) return <div className="auth-error">{error}</div>;
 
   return (
-    <div className="authors-tab-wrapper">
-      <div className="authors-controls">
-        <div className="wishlist-summary">
-          <span className="wishlist-count-badge">Total: {counts.total}</span>
-          <span className="wishlist-count-badge">Lidos: {counts.lido}</span>
-          <span className="wishlist-count-badge">Lendo: {counts.lendo}</span>
-          <span className="wishlist-count-badge">Quero ler: {counts.quero_ler}</span>
+    <>
+      <div className="shelf-header">
+        <div className="shelf-counts">
+          <span className="shelf-badge"><strong>{counts.total}</strong> total</span>
+          <span className="shelf-badge"><strong style={{ color: '#4ade80' }}>{counts.lido}</strong> lidos</span>
+          <span className="shelf-badge"><strong style={{ color: '#60a5fa' }}>{counts.lendo}</strong> lendo</span>
+          <span className="shelf-badge"><strong style={{ color: '#f59e0b' }}>{counts.quero_ler}</strong> a ler</span>
         </div>
-        <div className="control-group">
-          <label>Formato</label>
-          <select className="sort-select" value={format} onChange={(e) => setFormat(e.target.value)}>
-            {['Todos', 'Físico', 'Ebook', 'Audiobook'].map((f) => <option key={f} value={f}>{f}</option>)}
+        <button type="button" className="btn-add-book" onClick={() => setAdding(true)}>+ Adicionar Livro</button>
+      </div>
+
+      <div className="shelf-controls">
+        <div className="shelf-filter-tabs">
+          {['todos', 'Físico', 'Ebook', 'Audiobook'].map((f) => (
+            <button key={f} type="button" className={`shelf-tab ${format === f ? 'active' : ''}`} onClick={() => setFormat(f)}>
+              {f === 'todos' ? 'Todos' : f}
+            </button>
+          ))}
+        </div>
+        <div className="shelf-sort-wrap">
+          <label className="shelf-sort-label" htmlFor="shelf-sort">Ordenar:</label>
+          <select id="shelf-sort" className="sort-select shelf-sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="default">Padrão</option>
+            <option value="alpha">A → Z</option>
+            <option value="alpha-desc">Z → A</option>
+            <option value="rating-desc">Melhor Nota</option>
+            <option value="rating-asc">Pior Nota</option>
+            <option value="date-desc">Conclusão Recente</option>
+            <option value="date-asc">Conclusão Antiga</option>
+            <option value="pages-desc">Mais Páginas</option>
+            <option value="pages-asc">Menos Páginas</option>
           </select>
         </div>
       </div>
 
       {SECTIONS.map((section) => {
-        const shelf = filtered.filter((b) => b.status === section.status);
+        let shelf = books.filter((b) => b.status === section.status && (format === 'todos' || b.format === format));
+        if (sort !== 'default') shelf = [...shelf].sort(sortFn);
         return (
-          <div key={section.status} className="my-books-section">
-            <h3 className="my-books-title">{section.label} <span className="my-books-count">{shelf.length}</span></h3>
-            <div className="book-list" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+          <div key={section.status} className="shelf-section">
+            <div className="shelf-section-title">{section.label}</div>
+            <div className="bookshelf-grid">
               {shelf.map((b) => (
-                <div key={b.id} className="book-item" style={{ width: 120 }}>
-                  <div onClick={() => setSelected(b)} style={{ cursor: 'pointer' }}>
-                    {b.cover_url ? <img className="book-cover-img" src={b.cover_url} alt={b.title} />
-                      : <div className="book-cover-placeholder">{b.title.slice(0, 1)}</div>}
-                    <div className="book-title">{b.title}</div>
-                    <div className="book-author">{b.author_name}</div>
+                <div key={b.id} className="book-spine">
+                  <div className="book-cover-wrap" style={{ background: `hsl(${hue(b.id)},45%,28%)` }} onClick={() => setSelected(b)}>
+                    {b.cover_url
+                      ? <img src={b.cover_url} alt={b.title} loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+                      : <div className="book-cover-placeholder">{b.title.slice(0, 30)}</div>}
+                    <div className="book-tooltip">
+                      <div className="book-tooltip-title">{b.title}</div>
+                      <div className="book-tooltip-author">{b.author_name}</div>
+                      <div className="book-tooltip-meta">
+                        {b.rating ? `★ ${b.rating}` : ''}{b.completion_date ? ` · ${b.completion_date.slice(0, 4)}` : ''}
+                      </div>
+                    </div>
                   </div>
-                  <button type="button" className="btn-set-target" onClick={() => void cycleStatus(b)}>
-                    {STATUS_CHOICES.find((s) => s.value === b.status)?.label}
+                  <div className="book-spine-label">{b.title.slice(0, 18)}</div>
+                  <button type="button" className={`btn-status-toggle ${b.status}`} onClick={() => void cycleStatus(b)}>
+                    {section.btnLabel}
                   </button>
                 </div>
               ))}
-              {shelf.length === 0 && <div className="panel-empty">Nenhum livro aqui.</div>}
+              {shelf.length === 0 && <div className="empty-shelf">Nenhum livro aqui.</div>}
             </div>
           </div>
         );
       })}
 
-      {selected && <BookDetailModal book={selected} onClose={() => setSelected(null)} />}
-    </div>
+      {selected && (
+        <BookDetailModal book={selected} onClose={() => setSelected(null)} onEdit={() => { setEditing(selected); setSelected(null); }} />
+      )}
+      {editing && (
+        <EditBookModal book={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />
+      )}
+      {adding && (
+        <AddBookModal onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await reload(); }} />
+      )}
+    </>
   );
 }

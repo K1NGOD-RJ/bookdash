@@ -12,12 +12,14 @@ import type { Book } from '../lib/types';
 import MapPanel from '../components/MapPanel';
 import AddBookModal from '../components/AddBookModal';
 import BookDetailModal from '../components/BookDetailModal';
+import EditBookModal from '../components/EditBookModal';
 
 export default function Overview() {
   const { books, authors, loading, error, reload } = useLibrary();
   const [timelineView, setTimelineView] = useState<'ano' | 'mes'>('ano');
   const [adding, setAdding] = useState(false);
   const [detail, setDetail] = useState<Book | null>(null);
+  const [editing, setEditing] = useState<Book | null>(null);
 
   // The overview mirrors the old dashboard: stats over read ("lido") books only.
   const read = useMemo(() => books.filter((b) => b.status === 'lido'), [books]);
@@ -88,7 +90,8 @@ export default function Overview() {
                   <td>{b.author_name}</td>
                   <td>{stars(b.rating)}</td>
                   <td>{b.pages || '—'}</td>
-                  <td>
+                  <td style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="btn-modal-confirm" onClick={() => setEditing(b)}>Editar</button>
                     <button type="button" className="btn-delete-book"
                       onClick={async () => { if (confirm(`Excluir "${b.title}"?`)) { await deleteBook(b.id); await reload(); } }}>
                       Excluir
@@ -102,7 +105,8 @@ export default function Overview() {
       </div>
 
       {adding && <AddBookModal onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await reload(); }} />}
-      {detail && <BookDetailModal book={detail} onClose={() => setDetail(null)} />}
+      {detail && <BookDetailModal book={detail} onClose={() => setDetail(null)} onEdit={() => { setEditing(detail); setDetail(null); }} />}
+      {editing && <EditBookModal book={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
     </>
   );
 }

@@ -4,16 +4,18 @@ import { getBookTypes } from '../lib/aggregations';
 import { STATUS_LABELS, stars } from '../lib/format';
 import { FORMAT_CHOICES, type Book } from '../lib/types';
 import BookDetailModal from '../components/BookDetailModal';
+import EditBookModal from '../components/EditBookModal';
 
 type Sort = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc' | 'alpha' | 'alpha-desc' | 'pages-desc';
 
 export default function BooksList() {
-  const { books, loading, error } = useLibrary();
+  const { books, loading, error, reload } = useLibrary();
   const [status, setStatus] = useState('todos');
   const [format, setFormat] = useState('todos');
   const [type, setType] = useState('todos');
   const [sort, setSort] = useState<Sort>('date-desc');
   const [selected, setSelected] = useState<Book | null>(null);
+  const [editing, setEditing] = useState<Book | null>(null);
 
   const types = useMemo(() => getBookTypes(books), [books]);
 
@@ -102,7 +104,20 @@ export default function BooksList() {
         ))}
       </div>
 
-      {selected && <BookDetailModal book={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <BookDetailModal
+          book={selected}
+          onClose={() => setSelected(null)}
+          onEdit={() => { setEditing(selected); setSelected(null); }}
+        />
+      )}
+      {editing && (
+        <EditBookModal
+          book={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => { setEditing(null); await reload(); }}
+        />
+      )}
     </div>
   );
 }

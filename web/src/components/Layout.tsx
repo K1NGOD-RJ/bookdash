@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
@@ -15,12 +16,21 @@ function navClass({ isActive }: { isActive: boolean }) {
 export default function Layout() {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
   const tab = TABS[pathname] ?? TABS['/'];
   const initials = (user?.email ?? '').slice(0, 2).toUpperCase();
 
   return (
     <div className="dashboard-container">
-      <aside className="sidebar">
+      <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
+        <button
+          type="button"
+          className="btn-sidebar-toggle"
+          title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+          onClick={() => setCollapsed((c) => !c)}
+        >
+          {collapsed ? '»' : '«'}
+        </button>
         <div className="logo">
           <span className="logo-icon">B</span>
           <h2>BookDash</h2>

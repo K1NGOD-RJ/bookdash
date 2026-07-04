@@ -33,7 +33,8 @@ export default function MapPanel({ books }: { books: Book[] }) {
 
   function featureIso(f: Feature): string | undefined {
     const p = (f.properties ?? {}) as Record<string, unknown>;
-    return (p.ISO_A2 ?? p.iso_a2 ?? p.ISO_A2_EH) as string | undefined;
+    // countries.geojson exposes the ISO alpha-2 as "ISO3166-1-Alpha-2"
+    return (p['ISO3166-1-Alpha-2'] ?? p.ISO_A2) as string | undefined;
   }
 
   function style(f?: Feature): PathOptions {
