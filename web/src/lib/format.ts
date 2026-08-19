@@ -19,6 +19,12 @@ export function errMsg(e: unknown): string {
   return String(e);
 }
 
+/** Year with BC suffix: -800 → "800 a.C.", 1961 → "1961", null → "". */
+export function fmtYear(y: number | null | undefined): string {
+  if (y == null) return '';
+  return y < 0 ? `${-y} a.C.` : String(y);
+}
+
 /** ISO yyyy-mm-dd → dd/mm/yyyy (display). */
 export function formatDate(iso: string | null): string {
   if (!iso) return '—';

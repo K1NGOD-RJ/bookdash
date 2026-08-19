@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/LibraryContext';
 import { setBookStatus } from '../lib/data';
+import { publisherOptions } from '../lib/options';
 import { type Book, type BookStatus } from '../lib/types';
 import BookDetailModal from '../components/BookDetailModal';
 import EditBookModal from '../components/EditBookModal';
@@ -12,7 +13,7 @@ const SECTIONS: { status: BookStatus; label: string; btnLabel: string }[] = [
   { status: 'quero_ler', label: 'Quero Ler', btnLabel: 'A Ler' },
 ];
 
-type Sort = 'default' | 'alpha' | 'alpha-desc' | 'rating-desc' | 'rating-asc' | 'date-desc' | 'date-asc' | 'pages-desc' | 'pages-asc';
+type Sort = 'default' | 'alpha' | 'alpha-desc' | 'rating-desc' | 'rating-asc' | 'date-desc' | 'date-asc' | 'pages-desc' | 'pages-asc' | 'year-asc' | 'year-desc';
 
 // Stable pseudo-random hue per book id, for the cover-wrap backing colour.
 function hue(id: string): number {
@@ -24,7 +25,9 @@ function hue(id: string): number {
 export default function Bookshelf() {
   const { books, loading, error, reload } = useLibrary();
   const [format, setFormat] = useState('todos');
+  const [publisher, setPublisher] = useState('todas');
   const [sort, setSort] = useState<Sort>('default');
+  const publisherOpts = useMemo(() => publisherOptions(books), [books]);
   const [selected, setSelected] = useState<Book | null>(null);
   const [editing, setEditing] = useState<Book | null>(null);
   const [adding, setAdding] = useState(false);
@@ -46,6 +49,9 @@ export default function Bookshelf() {
       'date-asc': (a, b) => (a.completion_date ?? '').localeCompare(b.completion_date ?? ''),
       'pages-desc': (a, b) => b.pages - a.pages,
       'pages-asc': (a, b) => a.pages - b.pages,
+      // release year; books without a year sort to the end either way
+      'year-asc': (a, b) => (a.release_year ?? 99999) - (b.release_year ?? 99999),
+      'year-desc': (a, b) => (b.release_year ?? -1) - (a.release_year ?? -1),
     };
     return cmp[sort];
   }, [sort]);
@@ -81,6 +87,11 @@ export default function Bookshelf() {
           ))}
         </div>
         <div className="shelf-sort-wrap">
+          <label className="shelf-sort-label" htmlFor="shelf-publisher">Editora:</label>
+          <select id="shelf-publisher" className="sort-select shelf-sort-select" value={publisher} onChange={(e) => setPublisher(e.target.value)}>
+            <option value="todas">Todas</option>
+            {publisherOpts.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
           <label className="shelf-sort-label" htmlFor="shelf-sort">Ordenar:</label>
           <select id="shelf-sort" className="sort-select shelf-sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="default">Padrão</option>
@@ -90,6 +101,8 @@ export default function Bookshelf() {
             <option value="rating-asc">Pior Nota</option>
             <option value="date-desc">Conclusão Recente</option>
             <option value="date-asc">Conclusão Antiga</option>
+            <option value="year-asc">Lançamento (antigo → novo)</option>
+            <option value="year-desc">Lançamento (novo → antigo)</option>
             <option value="pages-desc">Mais Páginas</option>
             <option value="pages-asc">Menos Páginas</option>
           </select>
@@ -97,7 +110,10 @@ export default function Bookshelf() {
       </div>
 
       {SECTIONS.map((section) => {
-        let shelf = books.filter((b) => b.status === section.status && (format === 'todos' || b.format === format));
+        let shelf = books.filter((b) =>
+          b.status === section.status &&
+          (format === 'todos' || b.format === format) &&
+          (publisher === 'todas' || b.publisher === publisher));
         if (sort !== 'default') shelf = [...shelf].sort(sortFn);
         return (
           <div key={section.status} className="shelf-section">

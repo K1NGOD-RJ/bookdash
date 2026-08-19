@@ -2,7 +2,7 @@
 
 ## SSH Into Server
 ```bash
-ssh -i C:\Users\gamep\Downloads\ssh-key-2026-03-15.key ubuntu@163.176.209.171
+ssh -i C:\Users\gamep\.ssh\bookdash_key ubuntu@163.176.209.171
 ```
 
 ---
@@ -99,5 +99,5 @@ chmod -R 755 /home/ubuntu/bookdash/staticfiles/
 | App port | 8080 |
 | Gunicorn port | 8001 (internal) |
 | Project path | `/home/ubuntu/bookdash` |
-| SSH key | `C:\Users\gamep\Downloads\ssh-key-2026-03-15.key` |
+| SSH key | `C:\Users\gamep\.ssh\bookdash_key` |
 | Live URL | http://163.176.209.171:8080 |

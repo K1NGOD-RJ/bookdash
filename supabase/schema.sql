@@ -15,6 +15,8 @@ create table if not exists public.authors (
     gender     text not null default ''
                check (gender in ('M', 'F', 'NB', '')),
     prizes     jsonb not null default '[]'::jsonb,
+    birth_year integer,  -- negative = BC
+    death_year integer,  -- set => deceased
     created_at timestamptz not null default now(),
     unique (user_id, name)
 );

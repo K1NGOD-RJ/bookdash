@@ -3,6 +3,7 @@
 
 import type { Author, Book } from './types';
 import { isoForCountry } from './countryMap';
+import { splitAuthors } from './options';
 
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -101,54 +102,73 @@ export function getBookTypes(books: Book[]): string[] {
 
 export interface AuthorDatum {
   name: string;
-  books: number;
-  pages: number;
-  avg_rating: number;
+  books: number;      // read (lido) count
+  pages: number;      // pages of read books
+  avg_rating: number; // average over rated read books
+  unread: number;     // lendo + quero_ler count
   photo: string;
   country: string;
   gender: string;
   prizes: string[];
+  birth_year: number | null;
+  death_year: number | null;
   tipos: string[];
 }
 
-/** Merge book stats with author metadata. Ported from compute_authors_data. */
+/** Merge book stats with author metadata. Stats (count, pages, average) are based
+ *  on READ books only; unread books are tracked separately as `unread`. */
 export function computeAuthorsData(books: Book[], authors: Author[]): AuthorDatum[] {
   const metaByName = new Map(authors.map((a) => [a.name, a]));
 
   interface Stat {
     name: string;
-    books: number;
+    read: number;
     pages: number;
     ratingSum: number;
+    ratedCount: number;
+    unread: number;
     tipos: Set<string>;
   }
   const stats = new Map<string, Stat>();
 
   for (const b of books) {
-    const author = (b.author_name || 'Desconhecido').trim();
-    let s = stats.get(author);
-    if (!s) {
-      s = { name: author, books: 0, pages: 0, ratingSum: 0, tipos: new Set() };
-      stats.set(author, s);
+    const names = splitAuthors(b.author_name);
+    if (names.length === 0) names.push('Desconhecido');
+    for (const author of names) {
+      let s = stats.get(author);
+      if (!s) {
+        s = { name: author, read: 0, pages: 0, ratingSum: 0, ratedCount: 0, unread: 0, tipos: new Set() };
+        stats.set(author, s);
+      }
+      if (b.status === 'lido') {
+        s.read += 1;
+        s.pages += b.pages || 0;
+        if ((b.rating || 0) > 0) {
+          s.ratingSum += b.rating;
+          s.ratedCount += 1;
+        }
+        const tipo = (b.book_type || '').trim();
+        if (tipo) s.tipos.add(tipo);
+      } else {
+        s.unread += 1;
+      }
     }
-    s.books += 1;
-    s.pages += b.pages || 0;
-    s.ratingSum += b.rating || 0;
-    const tipo = (b.book_type || '').trim();
-    if (tipo) s.tipos.add(tipo);
   }
 
   return [...stats.values()].map((s) => {
     const meta = metaByName.get(s.name);
     return {
       name: s.name,
-      books: s.books,
+      books: s.read,
       pages: s.pages,
-      avg_rating: s.books ? Math.round((s.ratingSum / s.books) * 10) / 10 : 0,
+      avg_rating: s.ratedCount ? Math.round((s.ratingSum / s.ratedCount) * 10) / 10 : 0,
+      unread: s.unread,
       photo: meta?.photo_url ?? '',
       country: meta?.country ?? '',
       gender: meta?.gender ?? '',
       prizes: meta?.prizes ?? [],
+      birth_year: meta?.birth_year ?? null,
+      death_year: meta?.death_year ?? null,
       tipos: [...s.tipos].sort(),
     };
   });
@@ -157,8 +177,9 @@ export function computeAuthorsData(books: Book[], authors: Author[]): AuthorDatu
 export function groupBooksByAuthor(books: Book[]): Record<string, Book[]> {
   const out: Record<string, Book[]> = {};
   for (const b of books) {
-    const author = (b.author_name || 'Desconhecido').trim();
-    (out[author] ??= []).push(b);
+    const names = splitAuthors(b.author_name);
+    if (names.length === 0) names.push('Desconhecido');
+    for (const author of names) (out[author] ??= []).push(b);
   }
   return out;
 }

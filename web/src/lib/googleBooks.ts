@@ -34,7 +34,7 @@ export async function searchGoogleBooks(query: string): Promise<GBResult[]> {
     const cover = (v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? '').replace('http://', 'https://');
     return {
       title: v.title ?? '',
-      authors: (v.authors ?? []).join(', '),
+      authors: (v.authors ?? []).join(' & '),
       cover,
       isbn: isbn13 ?? isbn10 ?? '',
       language: v.language ?? '',

@@ -175,6 +175,106 @@
   // Initial render
   renderWishlist();
 
+  // Fast tab switching — fetch from cache-only JSON endpoint, no page reload
+  document.querySelectorAll('.wishlist-tab-group .wishlist-tab').forEach(function (tab) {
+    tab.addEventListener('click', function (e) {
+      e.preventDefault();
+      var href = tab.getAttribute('href');
+      var tabId = href.split('/').filter(Boolean).pop();
+
+      document.querySelectorAll('.wishlist-tab').forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      history.pushState(null, '', href);
+
+      var btnRefresh = document.getElementById('btn-refresh-wishlist');
+      if (btnRefresh) btnRefresh.dataset.wishlistId = tabId;
+
+      var grid = document.getElementById('wishlist-grid');
+      if (grid) grid.innerHTML = '<div class="panel-empty" style="grid-column:1/-1;min-height:200px"><p>Carregando...</p></div>';
+
+      fetch('/lista-de-desejos/' + encodeURIComponent(tabId) + '/items/')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          allItems = data.items || [];
+          currentSearch = '';
+          currentSort = 'default';
+          var searchEl = document.getElementById('search-wishlist');
+          var sortEl = document.getElementById('sort-wishlist');
+          if (searchEl) searchEl.value = '';
+          if (sortEl) sortEl.value = 'default';
+          var badge = document.querySelector('.wishlist-count-badge');
+          if (badge) {
+            var n = data.count || 0;
+            badge.textContent = n + (n === 1 ? ' livro' : ' livros');
+          }
+          renderWishlist();
+        })
+        .catch(function () {
+          if (grid) grid.innerHTML = '<div class="panel-empty" style="grid-column:1/-1;min-height:200px"><p>Erro ao carregar lista.</p></div>';
+        });
+    });
+  });
+
+  // Refresh button handler (refreshes ALL wishlists)
+  var btnRefresh = document.getElementById('btn-refresh-wishlist');
+  if (btnRefresh) {
+    btnRefresh.addEventListener('click', function () {
+      var wishlistId = btnRefresh.dataset.wishlistId;
+      btnRefresh.disabled = true;
+      btnRefresh.classList.add('loading');
+      
+      fetch('/lista-de-desejos/' + encodeURIComponent(wishlistId) + '/refresh-all/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      .then(function (response) {
+        if (!response.ok) return response.json().then(function (data) { throw new Error(data.error || 'Erro ao atualizar'); });
+        return response.json();
+      })
+      .then(function (data) {
+        if (data.ok) {
+          // Update items for active wishlist
+          allItems = data.items;
+          currentSearch = '';
+          currentSort = 'default';
+          var searchEl = document.getElementById('search-wishlist');
+          var sortEl = document.getElementById('sort-wishlist');
+          if (searchEl) searchEl.value = '';
+          if (sortEl) sortEl.value = 'default';
+          renderWishlist();
+          
+          // Update badge counts for all tabs
+          if (data.badge_counts) {
+            document.querySelectorAll('.wishlist-tab-group').forEach(function (group) {
+              var tab = group.querySelector('.wishlist-tab');
+              var tabId = tab.getAttribute('href').split('/').filter(Boolean).pop();
+              var newCount = data.badge_counts[tabId];
+              var badge = group.querySelector('.tab-below-badge');
+              
+              if (badge && newCount !== undefined) {
+                if (newCount > 0) {
+                  badge.textContent = newCount;
+                  badge.style.display = 'inline';
+                } else {
+                  badge.style.display = 'none';
+                }
+              }
+            });
+          }
+        } else {
+          alert('Erro: ' + (data.error || 'Falha ao atualizar as listas'));
+        }
+      })
+      .catch(function (err) {
+        alert('Erro ao atualizar: ' + err.message);
+      })
+      .finally(function () {
+        btnRefresh.disabled = false;
+        btnRefresh.classList.remove('loading');
+      });
+    });
+  }
+
   // Event delegation for target price editing
   var grid = document.getElementById('wishlist-grid');
   if (grid) {

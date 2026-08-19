@@ -35,6 +35,8 @@ export interface Author {
   photo_url: string;
   gender: Gender;
   prizes: string[];
+  birth_year: number | null; // negative = BC (e.g. -800 = 800 BC)
+  death_year: number | null; // set => deceased
   created_at: string;
 }
 

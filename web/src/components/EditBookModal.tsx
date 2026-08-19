@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { deleteBook, updateBook } from '../lib/data';
+import { useLibrary } from '../lib/LibraryContext';
+import { authorOptions, publisherOptions, countryForAuthor, splitAuthors, joinAuthors } from '../lib/options';
 import { errMsg } from '../lib/format';
-import CountrySelect from './CountrySelect';
+import ComboInput from './ComboInput';
+import MultiAuthorInput from './MultiAuthorInput';
 import {
   FORMAT_CHOICES, STATUS_CHOICES, TYPE_CHOICES,
   type Book, type BookFormat, type BookStatus, type BookType,
@@ -10,6 +13,9 @@ import {
 export default function EditBookModal({
   book, onClose, onSaved,
 }: { book: Book; onClose: () => void; onSaved: () => void | Promise<void> }) {
+  const { books, authors } = useLibrary();
+  const authorOpts = useMemo(() => authorOptions(books, authors), [books, authors]);
+  const publisherOpts = useMemo(() => publisherOptions(books), [books]);
   const [form, setForm] = useState<Book>({ ...book });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -23,7 +29,7 @@ export default function EditBookModal({
       await updateBook(book.id, {
         title: form.title,
         author_name: form.author_name,
-        country: form.country,
+        country: countryForAuthor(authors, form.author_name) || form.country, // derived from author
         completion_date: form.completion_date,
         rating: form.rating,
         pages: form.pages,
@@ -64,10 +70,9 @@ export default function EditBookModal({
         <div className="book-form-grid">
           <div className="book-form-field book-form-field--full"><label>Título</label>
             <input value={form.title} onChange={(e) => set('title', e.target.value)} /></div>
-          <div className="book-form-field"><label>Autor</label>
-            <input value={form.author_name} onChange={(e) => set('author_name', e.target.value)} /></div>
-          <div className="book-form-field"><label>País</label>
-            <CountrySelect value={form.country} onChange={(v) => set('country', v)} /></div>
+          <div className="book-form-field book-form-field--full"><label>Autor(es)</label>
+            <MultiAuthorInput value={splitAuthors(form.author_name)} options={authorOpts}
+              onChange={(list) => set('author_name', joinAuthors(list))} /></div>
           <div className="book-form-field"><label>Formato</label>
             <select value={form.format} onChange={(e) => set('format', e.target.value as BookFormat)}>
               {FORMAT_CHOICES.map((f) => <option key={f} value={f}>{f}</option>)}</select></div>
@@ -86,9 +91,10 @@ export default function EditBookModal({
           <div className="book-form-field"><label>Concluído em</label>
             <input type="date" value={form.completion_date ?? ''} onChange={(e) => set('completion_date', e.target.value || null)} /></div>
           <div className="book-form-field"><label>Editora</label>
-            <input value={form.publisher} onChange={(e) => set('publisher', e.target.value)} /></div>
-          <div className="book-form-field"><label>Ano</label>
-            <input type="number" value={form.release_year ?? ''} onChange={(e) => set('release_year', e.target.value ? Number(e.target.value) : null)} /></div>
+            <ComboInput listId="edit-publisher-list" value={form.publisher} options={publisherOpts}
+              onChange={(v) => set('publisher', v)} /></div>
+          <div className="book-form-field"><label>Ano de lançamento (negativo = a.C.)</label>
+            <input type="number" placeholder="ex: 2019 ou -800" value={form.release_year ?? ''} onChange={(e) => set('release_year', e.target.value ? Number(e.target.value) : null)} /></div>
           <div className="book-form-field book-form-field--full"><label>Capa (URL)</label>
             <input value={form.cover_url} onChange={(e) => set('cover_url', e.target.value)} /></div>
           <div className="modal-actions book-form-field--full">
