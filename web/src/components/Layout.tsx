@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { RESET_PASSWORD_PATH, useAuth } from '../auth/AuthContext';
 
 const TABS: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'Monitoramento de Leituras', subtitle: 'Visão Geral - Estatísticas da sua biblioteca' },
@@ -51,6 +51,9 @@ export default function Layout() {
           </div>
           <div className="header-right">
             <span className="user-profile" title={user?.email ?? ''}>{initials}</span>
+            <NavLink to={RESET_PASSWORD_PATH} className="btn-logout" title="Alterar senha">
+              Senha
+            </NavLink>
             <button type="button" className="btn-logout" title="Sair" onClick={() => void signOut()}>
               Sair
             </button>

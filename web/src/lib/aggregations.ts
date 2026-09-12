@@ -109,9 +109,9 @@ export interface AuthorDatum {
   photo: string;
   country: string;
   gender: string;
-  prizes: string[];
   birth_year: number | null;
   death_year: number | null;
+  nobel_year: number | null;
   tipos: string[];
 }
 
@@ -166,9 +166,9 @@ export function computeAuthorsData(books: Book[], authors: Author[]): AuthorDatu
       photo: meta?.photo_url ?? '',
       country: meta?.country ?? '',
       gender: meta?.gender ?? '',
-      prizes: meta?.prizes ?? [],
       birth_year: meta?.birth_year ?? null,
       death_year: meta?.death_year ?? null,
+      nobel_year: meta?.nobel_year ?? null,
       tipos: [...s.tipos].sort(),
     };
   });

@@ -1,0 +1,12 @@
+{
+  "name": "bookdash-root",
+  "private": true,
+  "description": "Convenience wrapper: the actual app lives in web/. These scripts just delegate there so `npm run dev` works from the repo root. Netlify ignores this file (netlify.toml sets base = \"web\").",
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "lint": "npm --prefix web run lint",
+    "preview": "npm --prefix web run preview",
+    "install:web": "npm --prefix web install"
+  }
+}

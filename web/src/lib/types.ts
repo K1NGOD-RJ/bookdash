@@ -34,9 +34,9 @@ export interface Author {
   country: string;
   photo_url: string;
   gender: Gender;
-  prizes: string[];
   birth_year: number | null; // negative = BC (e.g. -800 = 800 BC)
   death_year: number | null; // set => deceased
+  nobel_year: number | null; // year the Nobel was won; null = never won
   created_at: string;
 }
 
@@ -51,6 +51,7 @@ export const STATUS_CHOICES: { value: BookStatus; label: string }[] = [
   { value: 'lendo', label: 'Lendo' },
   { value: 'quero_ler', label: 'Quero Ler' },
 ];
+export const NOBEL_FIRST_YEAR = 1901; // the prize did not exist before this
 export const GENDER_CHOICES: { value: Gender; label: string }[] = [
   { value: '', label: 'Não informado' },
   { value: 'M', label: 'Masculino' },

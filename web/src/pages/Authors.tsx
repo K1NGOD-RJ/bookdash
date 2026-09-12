@@ -3,11 +3,12 @@ import { useLibrary } from '../lib/LibraryContext';
 import { useAuth } from '../auth/AuthContext';
 import { computeAuthorsData, getBookTypes, groupBooksByAuthor, type AuthorDatum } from '../lib/aggregations';
 import { renameAuthor, setBooksCountryByAuthor, upsertAuthor } from '../lib/data';
-import { GENDER_CHOICES, type Gender } from '../lib/types';
+import { GENDER_CHOICES, NOBEL_FIRST_YEAR, type Gender } from '../lib/types';
 import { STATUS_LABELS, errMsg, fmtYear, stars } from '../lib/format';
 import CountrySelect from '../components/CountrySelect';
 
-type Sort = 'rating' | 'books' | 'alpha' | 'country' | 'birth';
+type Sort = 'rating' | 'books' | 'alpha' | 'country' | 'birth' | 'nobel';
+type NobelFilter = 'todos' | 'so';
 
 /** "1899 – 1961" if both, "n. 1899" if only birth, "†1961" if only death. Years
  *  may be BC (negative), rendered by fmtYear. */
@@ -32,6 +33,7 @@ export default function Authors() {
   const { user } = useAuth();
   const [type, setType] = useState('todos');
   const [country, setCountry] = useState('todos');
+  const [nobel, setNobel] = useState<NobelFilter>('todos');
   const [sort, setSort] = useState<Sort>('rating');
   const [detail, setDetail] = useState<AuthorDatum | null>(null);
   const [editing, setEditing] = useState<AuthorDatum | null>(null);
@@ -47,7 +49,8 @@ export default function Authors() {
   const visible = useMemo(() => {
     const list = data.filter((a) =>
       (type === 'todos' || a.tipos.includes(type)) &&
-      (country === 'todos' || a.country === country));
+      (country === 'todos' || a.country === country) &&
+      (nobel === 'todos' || a.nobel_year != null));
     const cmp: Record<Sort, (a: AuthorDatum, b: AuthorDatum) => number> = {
       rating: (a, b) => b.avg_rating - a.avg_rating,
       books: (a, b) => b.books - a.books,
@@ -55,9 +58,11 @@ export default function Authors() {
       country: (a, b) => a.country.localeCompare(b.country),
       // chronological by birth year; authors without one sort to the end
       birth: (a, b) => (a.birth_year ?? 999999) - (b.birth_year ?? 999999),
+      // chronological by year won; authors who never won sort to the end
+      nobel: (a, b) => (a.nobel_year ?? 999999) - (b.nobel_year ?? 999999),
     };
     return [...list].sort(cmp[sort]);
-  }, [data, type, country, sort]);
+  }, [data, type, country, nobel, sort]);
 
   if (loading) return <div className="loading">Carregando…</div>;
   if (error) return <div className="auth-error">{error}</div>;
@@ -80,6 +85,13 @@ export default function Authors() {
           </select>
         </div>
         <div className="control-group">
+          <label>Nobel</label>
+          <select className="sort-select" value={nobel} onChange={(e) => setNobel(e.target.value as NobelFilter)}>
+            <option value="todos">Todos</option>
+            <option value="so">Só laureados</option>
+          </select>
+        </div>
+        <div className="control-group">
           <label>Ordenar</label>
           <select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="rating">Nota média</option>
@@ -87,6 +99,7 @@ export default function Authors() {
             <option value="alpha">A-Z</option>
             <option value="country">País</option>
             <option value="birth">Nascimento (cronológico)</option>
+            <option value="nobel">Ano do Nobel</option>
           </select>
         </div>
         <div className="my-books-count">{visible.length} autores</div>
@@ -94,7 +107,7 @@ export default function Authors() {
 
       <div className="authors-grid">
         {visible.map((a, i) => (
-          <div key={a.name} className="author-card">
+          <div key={a.name} className={`author-card${a.nobel_year != null ? ' author-card--nobel' : ''}`}>
             <div className="author-header" onClick={() => setDetail(a)} style={{ cursor: 'pointer' }}>
               <div className="author-avatar-wrapper">
                 {a.photo ? <img className="author-avatar" src={a.photo} alt={a.name} />
@@ -109,6 +122,11 @@ export default function Authors() {
                 <div className="author-country">
                   {a.country || '—'}{lifeSpan(a) ? ` · ${lifeSpan(a)}` : ''}
                 </div>
+                {a.nobel_year != null && (
+                  <span className="author-nobel-badge" title={`Prêmio Nobel em ${a.nobel_year}`}>
+                    🏅 Nobel {a.nobel_year}
+                  </span>
+                )}
               </div>
             </div>
             <div className="author-stats">
@@ -117,7 +135,6 @@ export default function Authors() {
               <div className="stat-row"><span>Páginas</span><span>{a.pages}</span></div>
               {ageText(a) && <div className="stat-row"><span>Idade</span><span>{ageText(a)}</span></div>}
               {a.unread > 0 && <div className="stat-row"><span>A ler</span><span style={{ color: '#f59e0b' }}>{a.unread}</span></div>}
-              {a.prizes.length > 0 && <div className="stat-row"><span>Prêmios</span><span>{a.prizes.length}</span></div>}
             </div>
             <button type="button" className="btn-edit-author" title="Editar autor" onClick={() => setEditing(a)}>
               <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -137,6 +154,9 @@ export default function Authors() {
                 : <div className="modal-author-img-placeholder">{detail.name.slice(0, 1)}</div>}
               <h2 className="modal-author-name">{detail.name}</h2>
               <p className="modal-author-country">{detail.country || '—'}</p>
+              {detail.nobel_year != null && (
+                <span className="author-nobel-badge">🏅 Nobel {detail.nobel_year}</span>
+              )}
               <div className="modal-author-quick-stats">
                 <span>{detail.books} lidos</span>{detail.unread > 0 && <span>{detail.unread} a ler</span>}<span>{detail.pages} págs</span>{detail.avg_rating > 0 && <span>{detail.avg_rating} ★</span>}
               </div>
@@ -205,15 +225,21 @@ function EditAuthorModal({
   const [country, setCountry] = useState(author.country);
   const [gender, setGender] = useState<Gender>((author.gender as Gender) ?? '');
   const [photo, setPhoto] = useState(author.photo);
-  const [prizes, setPrizes] = useState(author.prizes.join(', '));
   const [birth, setBirth] = useState(author.birth_year != null ? String(author.birth_year) : '');
   const [death, setDeath] = useState(author.death_year != null ? String(author.death_year) : '');
+  const [nobelYear, setNobelYear] = useState(author.nobel_year != null ? String(author.nobel_year) : '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function save() {
     const newName = name.trim();
     if (!newName) { setErr('O nome não pode ficar vazio.'); return; }
+    const ny = nobelYear.trim() ? parseInt(nobelYear, 10) : null;
+    const thisYear = new Date().getFullYear();
+    if (ny != null && (Number.isNaN(ny) || ny < NOBEL_FIRST_YEAR || ny > thisYear)) {
+      setErr(`Ano do Nobel inválido (${NOBEL_FIRST_YEAR}–${thisYear}).`);
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
@@ -224,9 +250,9 @@ function EditAuthorModal({
         country,
         photo_url: photo,
         gender,
-        prizes: prizes.split(',').map((p) => p.trim()).filter(Boolean),
         birth_year: birth.trim() ? parseInt(birth, 10) : null,
         death_year: death.trim() ? parseInt(death, 10) : null,
+        nobel_year: ny,
       });
       // Book country is derived from the author, so keep their books in sync.
       await setBooksCountryByAuthor(newName, country);
@@ -253,7 +279,7 @@ function EditAuthorModal({
         <div className="modal-field"><label>Ano de nascimento (negativo = a.C.)</label><input type="number" value={birth} placeholder="ex: 1899 ou -800" onChange={(e) => setBirth(e.target.value)} /></div>
         <div className="modal-field"><label>Ano de falecimento (vazio = vivo)</label><input type="number" value={death} placeholder="ex: 1961 ou -750" onChange={(e) => setDeath(e.target.value)} /></div>
         <div className="modal-field"><label>Foto (URL)</label><input value={photo} onChange={(e) => setPhoto(e.target.value)} /></div>
-        <div className="modal-field"><label>Prêmios (separados por vírgula)</label><input value={prizes} onChange={(e) => setPrizes(e.target.value)} /></div>
+        <div className="modal-field"><label>Ano do Nobel (vazio = não ganhou)</label><input type="number" value={nobelYear} placeholder="ex: 1998" onChange={(e) => setNobelYear(e.target.value)} /></div>
         <div className="modal-actions">
           <button type="button" className="btn-modal-cancel" onClick={onClose}>Cancelar</button>
           <button type="button" className="btn-modal-confirm" disabled={busy} onClick={() => void save()}>{busy ? 'Salvando…' : 'Salvar'}</button>

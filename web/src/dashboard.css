@@ -446,6 +446,11 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
 .auth-link { font-size: 0.85rem; color: #71717a; text-align: center; }
 .auth-link a { color: #a1a1aa; text-decoration: underline; }
 .auth-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; padding: 10px 14px; border-radius: 6px; font-size: 0.85rem; }
+.auth-notice { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: #10b981; padding: 10px 14px; border-radius: 6px; font-size: 0.85rem; }
+/* Text-only button that reads as a link (used for "Esqueci minha senha"). */
+.btn-link { background: none; border: none; padding: 0; color: #a1a1aa; font-size: 0.85rem; text-decoration: underline; cursor: pointer; font-family: inherit; }
+.btn-link:hover { color: #ef4444; }
+.btn-link:disabled { opacity: 0.6; cursor: default; }
 
 /* --- HEADER USER + LOGOUT --- */
 .header-right { display: flex; align-items: center; gap: 10px; }
@@ -531,6 +536,25 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
 .btn-add-book-author { font-size: 1.2rem; font-weight: 700; color: #3b82f6; }
 .btn-add-book-author:hover { color: #60a5fa; }
 .author-gender-badge { display:inline-block; font-size:0.68rem; color:#94a3b8; background:#1e293b; border:1px solid #334155; border-radius:10px; padding:1px 7px; margin-top:2px; }
+
+/* --- NOBEL LAUREATE CARD --- */
+/* Must stay after .author-card:hover (which forces border-color: #3f3f46),
+   otherwise the gold border reverts to grey on hover. */
+.author-card--nobel {
+  border-color: rgba(234, 179, 8, 0.45);
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.10), 0 4px 20px rgba(234, 179, 8, 0.06);
+}
+.author-card--nobel:hover {
+  border-color: rgba(234, 179, 8, 0.75);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(234, 179, 8, 0.25);
+}
+.author-nobel-badge {
+  display: inline-block; width: fit-content; margin-top: 4px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em;
+  padding: 2px 8px; border-radius: 12px;
+  background: rgba(234, 179, 8, 0.15); color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.30);
+}
 
 /* --- BOOKSHELF (Estante) --- ported from the original bookshelf template --- */
 .shelf-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }

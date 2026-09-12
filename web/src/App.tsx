@@ -1,10 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './auth/AuthContext';
+import { AuthProvider, RESET_PASSWORD_PATH } from './auth/AuthContext';
 import { LibraryProvider } from './lib/LibraryContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ResetPassword from './pages/ResetPassword';
 import Overview from './pages/Overview';
 import BooksList from './pages/BooksList';
 import Authors from './pages/Authors';
@@ -17,6 +18,9 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          {/* Outside ProtectedRoute: a recovery link must render this even
+              before AuthContext has turned the URL token into a session. */}
+          <Route path={RESET_PASSWORD_PATH} element={<ResetPassword />} />
           <Route
             element={
               <ProtectedRoute>

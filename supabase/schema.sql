@@ -1,7 +1,8 @@
 -- BookDash → Supabase schema
 -- Mirrors the kept Django models (dashboard/models.py): Book and Author only.
 -- Wishlist / WishlistTarget are intentionally dropped.
--- Run this in the Supabase SQL editor on a fresh project.
+-- Run this in the Supabase SQL editor. It is idempotent: safe on a fresh
+-- project and safe to re-run on an existing one to pick up new columns.
 
 -- ---------------------------------------------------------------------------
 -- authors
@@ -17,9 +18,21 @@ create table if not exists public.authors (
     prizes     jsonb not null default '[]'::jsonb,
     birth_year integer,  -- negative = BC
     death_year integer,  -- set => deceased
+    nobel_year integer,  -- year the Nobel was won; null = never won
     created_at timestamptz not null default now(),
     unique (user_id, name)
 );
+
+-- Columns added after the first deploy. `create table if not exists` above is a
+-- no-op on an existing table, so new columns need explicit adds to land on a
+-- database that was created from an older version of this file.
+alter table public.authors add column if not exists prizes     jsonb not null default '[]'::jsonb;
+alter table public.authors add column if not exists birth_year integer;  -- negative = BC
+alter table public.authors add column if not exists death_year integer;  -- set => deceased
+alter table public.authors add column if not exists nobel_year integer;  -- year won; null = never
+
+-- `prizes` is intentionally kept: the app no longer reads or writes it (author
+-- awards are now just the Nobel year), but dropping it would destroy old data.
 
 create index if not exists authors_user_id_idx on public.authors (user_id);
 
@@ -60,11 +73,13 @@ create index if not exists books_status_idx  on public.books (user_id, status);
 alter table public.authors enable row level security;
 alter table public.books   enable row level security;
 
+drop policy if exists "authors are owner-only" on public.authors;
 create policy "authors are owner-only"
     on public.authors for all
     using (auth.uid() = user_id)
     with check (auth.uid() = user_id);
 
+drop policy if exists "books are owner-only" on public.books;
 create policy "books are owner-only"
     on public.books for all
     using (auth.uid() = user_id)
