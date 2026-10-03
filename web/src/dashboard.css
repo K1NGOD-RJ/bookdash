@@ -91,6 +91,10 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
 
 .sort-select { background-color: #0f0f13; color: #fff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; outline: none; }
 .sort-select:focus { border-color: #ef4444; }
+/* Matches .sort-select so the search box sits flush with the filter dropdowns. */
+.author-search-input { background-color: #0f0f13; color: #fff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; outline: none; width: 180px; }
+.author-search-input::placeholder { color: #52525b; }
+.author-search-input:focus { border-color: #ef4444; }
 
 .authors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .author-card { background: linear-gradient(180deg, #18181b 0%, #121214 100%); border: 1px solid #27272a; border-radius: 12px; padding: 24px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }

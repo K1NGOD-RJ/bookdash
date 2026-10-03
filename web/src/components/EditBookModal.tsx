@@ -6,7 +6,7 @@ import { errMsg } from '../lib/format';
 import ComboInput from './ComboInput';
 import MultiAuthorInput from './MultiAuthorInput';
 import {
-  FORMAT_CHOICES, STATUS_CHOICES, TYPE_CHOICES,
+  FORMAT_CHOICES, PHYSICAL_FORMAT, STATUS_CHOICES, TYPE_CHOICES,
   type Book, type BookFormat, type BookStatus, type BookType,
 } from '../lib/types';
 
@@ -31,6 +31,7 @@ export default function EditBookModal({
         author_name: form.author_name,
         country: countryForAuthor(authors, form.author_name) || form.country, // derived from author
         completion_date: form.completion_date,
+        arrival_date: form.arrival_date,
         rating: form.rating,
         pages: form.pages,
         format: form.format,
@@ -90,6 +91,10 @@ export default function EditBookModal({
             <input type="number" step="0.5" min="0" max="5" value={form.rating} onChange={(e) => set('rating', Number(e.target.value))} /></div>
           <div className="book-form-field"><label>Concluído em</label>
             <input type="date" value={form.completion_date ?? ''} onChange={(e) => set('completion_date', e.target.value || null)} /></div>
+          {form.format === PHYSICAL_FORMAT && (
+            <div className="book-form-field"><label>Data de entrada</label>
+              <input type="date" value={form.arrival_date ?? ''} onChange={(e) => set('arrival_date', e.target.value || null)} /></div>
+          )}
           <div className="book-form-field"><label>Editora</label>
             <ComboInput listId="edit-publisher-list" value={form.publisher} options={publisherOpts}
               onChange={(v) => set('publisher', v)} /></div>

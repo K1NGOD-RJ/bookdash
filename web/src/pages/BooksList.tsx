@@ -1,12 +1,27 @@
 import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/LibraryContext';
 import { getBookTypes } from '../lib/aggregations';
-import { STATUS_LABELS, stars } from '../lib/format';
-import { FORMAT_CHOICES, type Book } from '../lib/types';
+import { STATUS_LABELS, formatDate, stars } from '../lib/format';
+import { FORMAT_CHOICES, PHYSICAL_FORMAT, entryDate, type Book } from '../lib/types';
 import BookDetailModal from '../components/BookDetailModal';
 import EditBookModal from '../components/EditBookModal';
 
-type Sort = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc' | 'alpha' | 'alpha-desc' | 'pages-desc';
+type Sort = 'date-desc' | 'date-asc' | 'entry-desc' | 'entry-asc'
+  | 'rating-desc' | 'rating-asc' | 'alpha' | 'alpha-desc' | 'pages-desc';
+
+/** Order by the day the book was acquired. Books with no entry date — including
+ *  every non-physical format — always sort last, in both directions, so they
+ *  stay visible to be filled in rather than leading the list. */
+function byEntryDate(dir: 1 | -1) {
+  return (a: Book, b: Book) => {
+    const x = entryDate(a);
+    const y = entryDate(b);
+    if (!x && !y) return 0;
+    if (!x) return 1;
+    if (!y) return -1;
+    return dir * x.localeCompare(y);
+  };
+}
 
 export default function BooksList() {
   const { books, loading, error, reload } = useLibrary();
@@ -29,6 +44,8 @@ export default function BooksList() {
     const cmp: Record<Sort, (a: Book, b: Book) => number> = {
       'date-desc': (a, b) => (b.completion_date ?? '').localeCompare(a.completion_date ?? ''),
       'date-asc': (a, b) => (a.completion_date ?? '').localeCompare(b.completion_date ?? ''),
+      'entry-desc': byEntryDate(-1),
+      'entry-asc': byEntryDate(1),
       'rating-desc': (a, b) => b.rating - a.rating,
       'rating-asc': (a, b) => a.rating - b.rating,
       'alpha': (a, b) => a.title.localeCompare(b.title),
@@ -70,6 +87,8 @@ export default function BooksList() {
           <select className="sort-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="date-desc">Data (recente)</option>
             <option value="date-asc">Data (antiga)</option>
+            <option value="entry-desc">Entrada (recente)</option>
+            <option value="entry-asc">Entrada (antiga)</option>
             <option value="rating-desc">Nota (maior)</option>
             <option value="rating-asc">Nota (menor)</option>
             <option value="alpha">A-Z</option>
@@ -99,6 +118,9 @@ export default function BooksList() {
               <div className="stat-row"><span>Status</span><span>{STATUS_LABELS[b.status]}</span></div>
               <div className="stat-row"><span>Formato</span><span>{b.format}</span></div>
               <div className="stat-row"><span>Páginas</span><span>{b.pages || '—'}</span></div>
+              {b.format === PHYSICAL_FORMAT && (
+                <div className="stat-row"><span>Entrada</span><span>{formatDate(b.arrival_date)}</span></div>
+              )}
             </div>
           </div>
         ))}

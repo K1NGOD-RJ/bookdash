@@ -45,6 +45,18 @@ export type BookInput = Omit<Book, 'id' | 'user_id' | 'created_at'>;
 export type AuthorInput = Omit<Author, 'id' | 'user_id' | 'created_at'>;
 
 export const FORMAT_CHOICES: BookFormat[] = ['Físico', 'Ebook', 'Audiobook'];
+
+/** Only a physical copy has a day you actually received it, so `arrival_date`
+ *  is captured and shown for this format alone. */
+export const PHYSICAL_FORMAT: BookFormat = 'Físico';
+
+/** `arrival_date`, but only where it means something. A book that used to be
+ *  physical can keep a stale date after a format change; reading it through
+ *  this helper keeps that out of sorting and display without erasing it. */
+export function entryDate(b: Pick<Book, 'format' | 'arrival_date'>): string | null {
+  return b.format === PHYSICAL_FORMAT ? b.arrival_date : null;
+}
+
 export const TYPE_CHOICES: BookType[] = ['Ficção', 'Não-Ficção', 'Filosofia', 'Técnico', 'Outro'];
 export const STATUS_CHOICES: { value: BookStatus; label: string }[] = [
   { value: 'lido', label: 'Lido' },

@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { computeAuthorsData, getBookTypes, groupBooksByAuthor, type AuthorDatum } from '../lib/aggregations';
 import { renameAuthor, setBooksCountryByAuthor, upsertAuthor } from '../lib/data';
 import { GENDER_CHOICES, NOBEL_FIRST_YEAR, type Gender } from '../lib/types';
-import { STATUS_LABELS, errMsg, fmtYear, stars } from '../lib/format';
+import { STATUS_LABELS, errMsg, fmtYear, normalizeText, stars } from '../lib/format';
 import CountrySelect from '../components/CountrySelect';
 
 type Sort = 'rating' | 'books' | 'alpha' | 'country' | 'birth' | 'nobel';
@@ -31,6 +31,7 @@ function ageText(a: AuthorDatum): string {
 export default function Authors() {
   const { books, authors, loading, error, reload } = useLibrary();
   const { user } = useAuth();
+  const [query, setQuery] = useState('');
   const [type, setType] = useState('todos');
   const [country, setCountry] = useState('todos');
   const [nobel, setNobel] = useState<NobelFilter>('todos');
@@ -47,7 +48,9 @@ export default function Authors() {
   );
 
   const visible = useMemo(() => {
+    const q = normalizeText(query.trim());
     const list = data.filter((a) =>
+      (q === '' || normalizeText(a.name).includes(q)) &&
       (type === 'todos' || a.tipos.includes(type)) &&
       (country === 'todos' || a.country === country) &&
       (nobel === 'todos' || a.nobel_year != null));
@@ -62,7 +65,7 @@ export default function Authors() {
       nobel: (a, b) => (a.nobel_year ?? 999999) - (b.nobel_year ?? 999999),
     };
     return [...list].sort(cmp[sort]);
-  }, [data, type, country, nobel, sort]);
+  }, [data, query, type, country, nobel, sort]);
 
   if (loading) return <div className="loading">Carregando…</div>;
   if (error) return <div className="auth-error">{error}</div>;
@@ -70,6 +73,17 @@ export default function Authors() {
   return (
     <div className="authors-tab-wrapper">
       <div className="authors-controls">
+        <div className="control-group">
+          <label htmlFor="author-search">Buscar</label>
+          <input
+            id="author-search"
+            className="author-search-input"
+            type="search"
+            value={query}
+            placeholder="Nome do autor…"
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         <div className="control-group">
           <label>Tipo</label>
           <select className="sort-select" value={type} onChange={(e) => setType(e.target.value)}>
@@ -104,6 +118,10 @@ export default function Authors() {
         </div>
         <div className="my-books-count">{visible.length} autores</div>
       </div>
+
+      {visible.length === 0 && (
+        <div className="book-search-hint">Nenhum autor encontrado com esses filtros.</div>
+      )}
 
       <div className="authors-grid">
         {visible.map((a, i) => (

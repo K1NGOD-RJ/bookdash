@@ -19,6 +19,12 @@ export function errMsg(e: unknown): string {
   return String(e);
 }
 
+/** Lowercase and strip diacritics for forgiving text search, so "Cortazar"
+ *  matches "Cortázar" and "jose" matches "José". */
+export function normalizeText(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 /** Year with BC suffix: -800 → "800 a.C.", 1961 → "1961", null → "". */
 export function fmtYear(y: number | null | undefined): string {
   if (y == null) return '';

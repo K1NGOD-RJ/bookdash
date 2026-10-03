@@ -7,7 +7,7 @@ import ComboInput from './ComboInput';
 import MultiAuthorInput from './MultiAuthorInput';
 import { searchGoogleBooks, type GBResult } from '../lib/googleBooks';
 import {
-  FORMAT_CHOICES, STATUS_CHOICES, TYPE_CHOICES,
+  FORMAT_CHOICES, PHYSICAL_FORMAT, STATUS_CHOICES, TYPE_CHOICES,
   type BookFormat, type BookInput, type BookStatus, type BookType,
 } from '../lib/types';
 
@@ -124,6 +124,10 @@ export default function AddBookModal({
               <input type="number" step="0.5" min="0" max="5" value={form.rating} onChange={(e) => set('rating', Number(e.target.value))} /></div>
             <div className="book-form-field"><label>Concluído em</label>
               <input type="date" value={form.completion_date ?? ''} onChange={(e) => set('completion_date', e.target.value || null)} /></div>
+            {form.format === PHYSICAL_FORMAT && (
+              <div className="book-form-field"><label>Data de entrada</label>
+                <input type="date" value={form.arrival_date ?? ''} onChange={(e) => set('arrival_date', e.target.value || null)} /></div>
+            )}
             <div className="book-form-field"><label>Editora</label>
               <ComboInput listId="add-publisher-list" value={form.publisher} options={publisherOpts}
                 onChange={(v) => set('publisher', v)} /></div>
