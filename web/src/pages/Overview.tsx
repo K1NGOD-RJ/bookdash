@@ -3,7 +3,7 @@ import { Doughnut, Line } from 'react-chartjs-2';
 import { useLibrary } from '../lib/LibraryContext';
 import {
   computeFormatData, computeGenderData, computeKpis, computeLanguageData,
-  computeTimelineData, computeAuthorsData,
+  computeTimelineData, computeAuthorsData, expandVolumes,
 } from '../lib/aggregations';
 import { DOUGHNUT_OPTS, LINE_OPTS, PALETTE } from '../components/charts';
 import { deleteBook } from '../lib/data';
@@ -23,11 +23,14 @@ export default function Overview() {
 
   // The overview mirrors the old dashboard: stats over read ("lido") books only.
   const read = useMemo(() => books.filter((b) => b.status === 'lido'), [books]);
-  const kpis = useMemo(() => computeKpis(read), [read]);
-  const timeline = useMemo(() => computeTimelineData(read, timelineView), [read, timelineView]);
-  const formatData = useMemo(() => computeFormatData(read), [read]);
-  const languageData = useMemo(() => computeLanguageData(read), [read]);
-  const authorsData = useMemo(() => computeAuthorsData(read, authors), [read, authors]);
+  // Statistics count an omnibus as the books inside it; the table below keeps
+  // listing real rows, since its edit/delete act on actual book ids.
+  const counted = useMemo(() => expandVolumes(read), [read]);
+  const kpis = useMemo(() => computeKpis(counted), [counted]);
+  const timeline = useMemo(() => computeTimelineData(counted, timelineView), [counted, timelineView]);
+  const formatData = useMemo(() => computeFormatData(counted), [counted]);
+  const languageData = useMemo(() => computeLanguageData(counted), [counted]);
+  const authorsData = useMemo(() => computeAuthorsData(counted, authors), [counted, authors]);
   const genderData = useMemo(() => computeGenderData(authorsData), [authorsData]);
 
   if (loading) return <div className="loading">Carregando…</div>;
@@ -47,7 +50,7 @@ export default function Overview() {
         <Kpi label="Países" value={kpis.countries_count} line="line-green" />
       </div>
 
-      <MapPanel books={read} />
+      <MapPanel books={counted} />
 
       <div className="chart-container">
         <div className="chart-header-flex">

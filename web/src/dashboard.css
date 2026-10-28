@@ -92,9 +92,9 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
 .sort-select { background-color: #0f0f13; color: #fff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; outline: none; }
 .sort-select:focus { border-color: #ef4444; }
 /* Matches .sort-select so the search box sits flush with the filter dropdowns. */
-.author-search-input { background-color: #0f0f13; color: #fff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; outline: none; width: 180px; }
-.author-search-input::placeholder { color: #52525b; }
-.author-search-input:focus { border-color: #ef4444; }
+.filter-search-input { background-color: #0f0f13; color: #fff; border: 1px solid #3f3f46; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; outline: none; width: 180px; }
+.filter-search-input::placeholder { color: #52525b; }
+.filter-search-input:focus { border-color: #ef4444; }
 
 .authors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .author-card { background: linear-gradient(180deg, #18181b 0%, #121214 100%); border: 1px solid #27272a; border-radius: 12px; padding: 24px; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
@@ -191,6 +191,19 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
   padding: 32px;
   display: flex;
   flex-direction: column;
+  min-height: 0;        /* let it shrink inside the fixed-height modal */
+  overflow-y: auto;     /* ...and scroll instead of clipping its content */
+}
+.modal-right::-webkit-scrollbar { width: 6px; }
+.modal-right::-webkit-scrollbar-thumb { background-color: #3f3f46; border-radius: 4px; }
+
+/* Keeps Editar reachable without scrolling past a long contents list. */
+.modal-actions--sticky {
+  position: sticky;
+  bottom: -32px;        /* cancel the pane's bottom padding */
+  margin-top: 16px;
+  padding: 12px 0;
+  background: #18181b;
 }
 
 .modal-right h3 { font-size: 1.2rem; color: #fff; margin-bottom: 20px; border-bottom: 1px solid #27272a; padding-bottom: 12px; }
@@ -596,3 +609,44 @@ nav a.active::before { content: ""; position: absolute; left: 0; top: 10%; heigh
 .btn-status-toggle.quero_ler { color:#f59e0b; border-color:#f59e0b; }
 .btn-status-toggle.quero_ler:hover { background:#f59e0b; color:#0f172a; }
 .empty-shelf { grid-column:1/-1; text-align:center; color:#64748b; font-size:0.85rem; padding:32px 0; }
+
+/* --- SUB-LIVROS (works contained in one volume) --- */
+.sub-books, .sub-books-view { display: flex; flex-direction: column; gap: 8px; }
+.sub-books-view { margin-top: 16px; }
+.sub-books-head { display: flex; align-items: center; justify-content: space-between; }
+.sub-books-head label { font-size: 0.8rem; color: #a1a1aa; }
+.sub-books-summary { font-size: 0.72rem; color: #71717a; background: #27272a; padding: 2px 8px; border-radius: 99px; }
+
+.sub-book-row { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #27272a; border-radius: 8px; background: #141418; }
+.sub-book-line { display: flex; align-items: center; gap: 8px; }
+/* The metadata line wraps as a unit, so narrow modals stack the small fields
+   instead of crushing the title row above. */
+.sub-book-line--meta { flex-wrap: wrap; gap: 10px; }
+.sub-book-row input, .sub-book-row select { background: #0f0f13; border: 1px solid #3f3f46; border-radius: 6px; color: #fff; padding: 6px 10px; font-size: 0.85rem; outline: none; }
+.sub-book-row input:focus, .sub-book-row select:focus { border-color: #ef4444; }
+.sub-book-title { flex: 1; min-width: 0; }
+.sub-book-kind { flex-shrink: 0; }
+.sub-book-mini { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: #71717a; }
+.sub-book-mini input { width: 62px; padding: 4px 8px; }
+.sub-book-mini--date input { width: auto; }
+.sub-book-lido { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; color: #a1a1aa; flex-shrink: 0; cursor: pointer; }
+.sub-book-lido input { padding: 0; accent-color: #ef4444; }
+.sub-book-remove { background: none; border: none; color: #52525b; font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0 4px; flex-shrink: 0; }
+.sub-book-remove:hover { color: #ef4444; }
+
+.sub-book-item { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid #1c1c20; color: #71717a; }
+.sub-book-item:last-child { border-bottom: none; }
+.sub-book-item.is-read { color: #e5e5e5; }
+.sub-book-item-main { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+.sub-book-item-mark { color: #10b981; width: 12px; flex-shrink: 0; }
+.sub-book-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-book-item-meta { display: flex; flex-wrap: wrap; gap: 10px; padding-left: 20px; font-size: 0.72rem; color: #52525b; }
+.sub-book-item-rating { color: #eab308; letter-spacing: -0.5px; }
+.sub-book-chip { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; flex-shrink: 0; }
+.sub-book-chip--livro { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.sub-book-chip--parte { background: rgba(139,92,246,0.15); color: #a78bfa; }
+
+/* Stand-in tile on the expanded shelf: a work inside a volume. Not a button —
+   its read state is edited on the parent volume, not toggled here. */
+.btn-status-toggle.is-sub { color: #71717a; border-color: #3f3f46; cursor: default; display: inline-block; text-align: center; }
+.sub-book-mini--author select { width: auto; max-width: 150px; }

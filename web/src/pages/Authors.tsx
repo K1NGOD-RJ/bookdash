@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/LibraryContext';
 import { useAuth } from '../auth/AuthContext';
-import { computeAuthorsData, getBookTypes, groupBooksByAuthor, type AuthorDatum } from '../lib/aggregations';
+import { computeAuthorsData, expandVolumes, getBookTypes, groupBooksByAuthor, type AuthorDatum } from '../lib/aggregations';
 import { renameAuthor, setBooksCountryByAuthor, upsertAuthor } from '../lib/data';
 import { GENDER_CHOICES, NOBEL_FIRST_YEAR, type Gender } from '../lib/types';
 import { STATUS_LABELS, errMsg, fmtYear, normalizeText, stars } from '../lib/format';
@@ -41,7 +41,8 @@ export default function Authors() {
 
   const types = useMemo(() => getBookTypes(books), [books]);
   const booksByAuthor = useMemo(() => groupBooksByAuthor(books), [books]);
-  const data = useMemo(() => computeAuthorsData(books, authors), [books, authors]);
+  // Per-author counts expand omnibus volumes, matching the Overview KPIs.
+  const data = useMemo(() => computeAuthorsData(expandVolumes(books), authors), [books, authors]);
   const countries = useMemo(
     () => [...new Set(data.map((a) => a.country).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     [data],
@@ -77,7 +78,7 @@ export default function Authors() {
           <label htmlFor="author-search">Buscar</label>
           <input
             id="author-search"
-            className="author-search-input"
+            className="filter-search-input"
             type="search"
             value={query}
             placeholder="Nome do autor…"

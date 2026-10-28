@@ -1,11 +1,87 @@
 // Client-side data aggregations. Ported from tools/process_data.py, but operating
 // on native Supabase Book/Author objects (ISO dates, English field names).
 
-import type { Author, Book } from './types';
+import type { Author, Book, SubBookKind } from './types';
 import { isoForCountry } from './countryMap';
 import { splitAuthors } from './options';
 
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+/** Expand omnibus volumes into the books they contain, for counting purposes.
+ *
+ *  A volume holding whole books contributes one entry per READ 'livro' sub-book
+ *  *instead of* itself — a 12-novel omnibus counts as 12, not 13. Each stand-in
+ *  inherits the volume's author/country/format/language (all true of the
+ *  contained work) but carries its own title, pages, rating, release year and
+ *  completion date, so an omnibus yields the same statistics as the separate
+ *  rows it replaces. Dates and years left blank fall back to the volume's.
+ *
+ *  Untouched: plain books, 'parte' compilations (a short story is not a book),
+ *  and volumes whose sub-books are all unread — those still count as one, so a
+ *  book never disappears from the stats just for having an unticked contents list.
+ *
+ *  Stand-ins carry a synthetic id and must never reach edit or delete, which act
+ *  on real rows. Use for statistics only. */
+export interface ExpandOpts {
+  /** Which sub-book kinds stand in. Default ['livro'] — a short story is not a
+   *  book, so it never replaces its volume in statistics. */
+  kinds?: SubBookKind[];
+  /** Only expand sub-books marked read. Default true (statistics). The shelf
+   *  passes false, since it shows what you own, not what you finished. */
+  onlyRead?: boolean;
+  /** Derive each stand-in's status from its own `lido` flag rather than
+   *  inheriting the volume's. Default false. */
+  statusFromLido?: boolean;
+}
+
+/** Marks a stand-in id. Stand-ins are display/statistics only — writes keyed on
+ *  one would hit the parent volume, so check {@link isStandIn} before any
+ *  mutation (status toggle, edit, delete). */
+export const SUB_ID_SEP = ':sub';
+
+export const isStandIn = (b: Book): boolean => b.id.includes(SUB_ID_SEP);
+
+/** The real book row a stand-in came from. */
+export const parentIdOf = (b: Book): string => b.id.split(SUB_ID_SEP)[0];
+
+export function expandVolumes(books: Book[], opts: ExpandOpts = {}): Book[] {
+  const kinds = opts.kinds ?? ['livro'];
+  const onlyRead = opts.onlyRead ?? true;
+  const statusFromLido = opts.statusFromLido ?? false;
+  const out: Book[] = [];
+  for (const b of books) {
+    const contained = (b.sub_books ?? []).filter(
+      (s) => kinds.includes(s.kind) && (!onlyRead || s.lido),
+    );
+    if (contained.length === 0) {
+      out.push(b);
+      continue;
+    }
+    contained.forEach((s, i) => {
+      out.push({
+        ...b,
+        id: `${b.id}${SUB_ID_SEP}${i}`,
+        // An unread work inside a finished volume is not itself read: it would
+        // otherwise inherit 'lido' and shelve itself under Lidos.
+        status: !statusFromLido
+          ? b.status
+          : s.lido
+            ? 'lido'
+            : b.status === 'lido' ? 'quero_ler' : b.status,
+        title: s.title,
+        pages: s.pages || 0,
+        rating: s.rating ?? 0,
+        release_year: s.release_year ?? b.release_year,
+        completion_date: s.completion_date ?? b.completion_date,
+        // Attributing a work to one contributor makes it count for that author
+        // alone on the Autores page, instead of the whole anthology credit.
+        author_name: s.author_name || b.author_name,
+        sub_books: [],
+      });
+    });
+  }
+  return out;
+}
 
 export interface Kpis {
   total_books: number;

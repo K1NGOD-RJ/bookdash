@@ -5,6 +5,7 @@ import { authorOptions, publisherOptions, countryForAuthor, splitAuthors, joinAu
 import { errMsg } from '../lib/format';
 import ComboInput from './ComboInput';
 import MultiAuthorInput from './MultiAuthorInput';
+import SubBooksEditor from './SubBooksEditor';
 import {
   FORMAT_CHOICES, PHYSICAL_FORMAT, STATUS_CHOICES, TYPE_CHOICES,
   type Book, type BookFormat, type BookStatus, type BookType,
@@ -41,6 +42,7 @@ export default function EditBookModal({
         publisher: form.publisher,
         release_year: form.release_year,
         status: form.status,
+        sub_books: form.sub_books ?? [],
       });
       await onSaved();
     } catch (e) {
@@ -100,6 +102,9 @@ export default function EditBookModal({
               onChange={(v) => set('publisher', v)} /></div>
           <div className="book-form-field"><label>Ano de lançamento (negativo = a.C.)</label>
             <input type="number" placeholder="ex: 2019 ou -800" value={form.release_year ?? ''} onChange={(e) => set('release_year', e.target.value ? Number(e.target.value) : null)} /></div>
+          <div className="book-form-field book-form-field--full">
+            <SubBooksEditor value={form.sub_books ?? []} onChange={(v) => set('sub_books', v)}
+                authors={splitAuthors(form.author_name)} /></div>
           <div className="book-form-field book-form-field--full"><label>Capa (URL)</label>
             <input value={form.cover_url} onChange={(e) => set('cover_url', e.target.value)} /></div>
           <div className="modal-actions book-form-field--full">

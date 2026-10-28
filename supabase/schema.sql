@@ -63,6 +63,11 @@ create table if not exists public.books (
     created_at      timestamptz not null default now()
 );
 
+-- Works contained in one volume: an omnibus holds whole books (kind 'livro'),
+-- a short-story collection holds pieces (kind 'parte'). Shape per element:
+--   { "title": text, "kind": "livro"|"parte", "pages": int, "lido": bool }
+alter table public.books add column if not exists sub_books jsonb not null default '[]'::jsonb;
+
 create index if not exists books_user_id_idx on public.books (user_id);
 create index if not exists books_status_idx  on public.books (user_id, status);
 

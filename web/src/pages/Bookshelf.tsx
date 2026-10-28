@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLibrary } from '../lib/LibraryContext';
 import { setBookStatus } from '../lib/data';
 import { publisherOptions } from '../lib/options';
+import { expandVolumes, isStandIn } from '../lib/aggregations';
 import { type Book, type BookStatus } from '../lib/types';
 import BookDetailModal from '../components/BookDetailModal';
 import EditBookModal from '../components/EditBookModal';
@@ -27,16 +28,27 @@ export default function Bookshelf() {
   const [format, setFormat] = useState('todos');
   const [publisher, setPublisher] = useState('todas');
   const [sort, setSort] = useState<Sort>('default');
+  const [expanded, setExpanded] = useState(false);
   const publisherOpts = useMemo(() => publisherOptions(books), [books]);
   const [selected, setSelected] = useState<Book | null>(null);
   const [editing, setEditing] = useState<Book | null>(null);
   const [adding, setAdding] = useState(false);
 
+  // In expanded mode a volume is replaced by the works inside it -- both kinds
+  // and regardless of `lido`, since the shelf shows what you own rather than
+  // what you finished. Each stand-in shelves itself by its own read state.
+  const shelfBooks = useMemo(
+    () => (expanded
+      ? expandVolumes(books, { kinds: ['livro', 'parte'], onlyRead: false, statusFromLido: true })
+      : books),
+    [books, expanded],
+  );
+
   const counts = useMemo(() => {
-    const c = { total: books.length, lido: 0, lendo: 0, quero_ler: 0 } as Record<string, number>;
-    for (const b of books) c[b.status] += 1;
+    const c = { total: shelfBooks.length, lido: 0, lendo: 0, quero_ler: 0 } as Record<string, number>;
+    for (const b of shelfBooks) c[b.status] += 1;
     return c;
-  }, [books]);
+  }, [shelfBooks]);
 
   const sortFn = useMemo(() => {
     const cmp: Record<Sort, (a: Book, b: Book) => number> = {
@@ -86,6 +98,16 @@ export default function Bookshelf() {
             </button>
           ))}
         </div>
+        <div className="shelf-filter-tabs">
+          <button type="button" className={`shelf-tab ${!expanded ? 'active' : ''}`}
+            onClick={() => setExpanded(false)} title="Mostrar cada volume como um livro">
+            Volumes
+          </button>
+          <button type="button" className={`shelf-tab ${expanded ? 'active' : ''}`}
+            onClick={() => setExpanded(true)} title="Substituir cada volume pelas obras que contém">
+            Expandido
+          </button>
+        </div>
         <div className="shelf-sort-wrap">
           <label className="shelf-sort-label" htmlFor="shelf-publisher">Editora:</label>
           <select id="shelf-publisher" className="sort-select shelf-sort-select" value={publisher} onChange={(e) => setPublisher(e.target.value)}>
@@ -110,7 +132,7 @@ export default function Bookshelf() {
       </div>
 
       {SECTIONS.map((section) => {
-        let shelf = books.filter((b) =>
+        let shelf = shelfBooks.filter((b) =>
           b.status === section.status &&
           (format === 'todos' || b.format === format) &&
           (publisher === 'todas' || b.publisher === publisher));
@@ -134,9 +156,17 @@ export default function Bookshelf() {
                     </div>
                   </div>
                   <div className="book-spine-label">{b.title.slice(0, 18)}</div>
-                  <button type="button" className={`btn-status-toggle ${b.status}`} onClick={() => void cycleStatus(b)}>
-                    {section.btnLabel}
-                  </button>
+                  {isStandIn(b) ? (
+                    // Status lives on the sub-book inside its volume; toggling here
+                    // would write to the parent row, so edit it in the volume instead.
+                    <span className="btn-status-toggle is-sub" title="Obra dentro de um volume — edite pelo volume">
+                      sub-livro
+                    </span>
+                  ) : (
+                    <button type="button" className={`btn-status-toggle ${b.status}`} onClick={() => void cycleStatus(b)}>
+                      {section.btnLabel}
+                    </button>
+                  )}
                 </div>
               ))}
               {shelf.length === 0 && <div className="empty-shelf">Nenhum livro aqui.</div>}
@@ -146,7 +176,13 @@ export default function Bookshelf() {
       })}
 
       {selected && (
-        <BookDetailModal book={selected} onClose={() => setSelected(null)} onEdit={() => { setEditing(selected); setSelected(null); }} />
+        <BookDetailModal
+          book={selected}
+          onClose={() => setSelected(null)}
+          onEdit={isStandIn(selected)
+            ? undefined
+            : () => { setEditing(selected); setSelected(null); }}
+        />
       )}
       {editing && (
         <EditBookModal book={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />
